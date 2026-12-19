@@ -42,6 +42,7 @@ export const zhHansCN: Record<MessageKey, string> = {
   'warn.ENCODING_NO_BOM': '文件没有字节顺序标记，按 UTF-8 解码',
   'warn.SKIPPED_STYLE_LINE': '跳过无效的样式行',
   'warn.SKIPPED_EVENT_LINE': '跳过无效的事件行',
+  'warn.SKIPPED_SRT_BLOCK': '跳过无效的 SRT 字幕块',
   'warn.LEGACY_FORMAT_ALIAS': '事件 Format 使用了旧字段别名',
   'warn.DUPLICATE_STYLE': '样式名重复',
   'warn.UNKNOWN_STYLE': '事件引用了未定义的样式',
@@ -63,13 +64,13 @@ export const zhHansCN: Record<MessageKey, string> = {
   'tool.help.desc':
     '查询内置帮助，了解工具、参数、CLI 选项、查询语法、渲染和沙箱用法。任何地方不清楚时请优先调用本工具。',
   'tool.list_subtitles.desc':
-    '列出根目录下的 ASS 字幕文件。如果不清楚参数，请调用 help，topic 为 "tool:list_subtitles"。',
+    '列出根目录下的 ASS 与 SRT 字幕文件。如果不清楚参数，请调用 help，topic 为 "tool:list_subtitles"。',
   'tool.read_subtitle.desc':
-    '读取并解析完整的 ASS 字幕文档及其 revision。如果不清楚返回结构，请调用 help，topic 为 "tool:read_subtitle"。',
+    '读取并解析完整的 ASS 或 SRT 字幕文档及其 revision。如果不清楚返回结构，请调用 help，topic 为 "tool:read_subtitle"。',
   'tool.query_events.desc':
     '使用结构化 JSON AST 查询字幕事件，支持关键词、字段过滤、时间范围和逻辑运算符。如果不清楚字段或操作符，请调用 help，topic 为 "query"。',
   'tool.render_preview.desc':
-    '按时间戳渲染 ASS 字幕预览截图，可叠加纯色、图片或视频背景，支持 full、background、subtitles 三种模式。如果不清楚参数或图片传递方式，请调用 help，topic 为 "render"。',
+    '按时间戳渲染 ASS 或 SRT 字幕预览截图，可叠加纯色、图片或视频背景，支持 full、background、subtitles 三种模式。如果不清楚参数或图片传递方式，请调用 help，topic 为 "render"。',
   'tool.write_subtitle.desc':
     '使用 expectedRevision 并发控制与最小行改写，将完整字幕文档写回磁盘。如果不清楚字段或写入语义，请调用 help，topic 为 "tool:write_subtitle"。',
   'tool.run_script.desc':
@@ -88,7 +89,8 @@ export const zhHansCN: Record<MessageKey, string> = {
   'param.select': '要投影的字段（至少一项）；path 始终包含。',
   'param.where': '查询条件 JSON AST；省略时匹配所有事件。',
   'param.orderBy': '排序方式，最多 3 项；默认追加 path asc、sourceLine asc。',
-  'param.document': '要写入的完整字幕文档（schemaVersion 1，包含 scriptInfo、styles 和 events）。',
+  'param.document':
+    '要写入的完整字幕文档（schemaVersion 1，包含 scriptInfo、styles 和 events；SRT 仅使用 events[].type、startMs、endMs 与 text）。',
   'param.expectedRevision': '读取文件时得到的 revision；更新时必填。',
   'param.create': '设为 true 创建新文件；文件已存在或父目录不存在时失败。',
   'param.timestampMs': '渲染时间戳，单位毫秒；用于选择活跃事件和定位视频背景帧。',
@@ -156,14 +158,14 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.hint':
     '如果对任何工具、参数、字段、查询操作符、渲染选项、沙箱 API 或错误不清楚，请先调用 help 工具。CLI：subtitle-edit-mcp help；HTTP：GET /help。',
   'help.overview.intro':
-    'subtitle-edit-mcp 通过无状态 HTTP MCP（协议 2026-07-28）读取、查询、渲染并写入本地 ASS 字幕文件。',
+    'subtitle-edit-mcp 通过无状态 HTTP MCP（协议 2026-07-28）读取、查询、渲染并写入本地 ASS 与 SRT 字幕文件。',
   'help.overview.commandsHeading': '命令',
   'help.overview.toolsHeading': '工具',
   'help.overview.optionsHeading': 'CLI 选项',
   'help.overview.topicsHeading': '帮助主题',
   'help.overview.endpointHeading': '端点',
   'help.workflow.steps':
-    '1. 有任何不清楚的地方：先调用 help。\n2. 用 list_subtitles 发现根目录下的 .ass 文件。\n3. 用 read_subtitle 获取完整文档及其 source.revision。\n4. 可选：用 query_events 做定向查询，或用 run_script 做自定义处理。\n5. 可选：用 render_preview 按时间戳截图（背景可以是纯色、图片或视频）。\n6. 修改文档（全量文档语义；省略的事件和样式会被删除）。\n7. 携带 expectedRevision 调用 write_subtitle；遇到 REVISION_CONFLICT 时重新读取并重试。',
+    '1. 有任何不清楚的地方：先调用 help。\n2. 用 list_subtitles 发现根目录下的 .ass 与 .srt 文件。\n3. 用 read_subtitle 获取完整文档及其 source.revision。\n4. 可选：用 query_events 做定向查询，或用 run_script 做自定义处理。\n5. 可选：用 render_preview 按时间戳截图（背景可以是纯色、图片或视频）。\n6. 修改文档（全量文档语义；省略的事件和样式会被删除）。\n7. 携带 expectedRevision 调用 write_subtitle；遇到 REVISION_CONFLICT 时重新读取并重试。',
   'help.query.intro':
     'query_events 只接受 JSON AST；SQL 文本与动态求值会被拒绝。根节点可以是谓词，也可以是使用 op 为 "and"、"or" 或 "not" 的逻辑节点。',
   'help.query.fieldsHeading': '字段',
@@ -213,14 +215,14 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.i18n.scope':
     '本地化内容：帮助文本、CLI 消息、工具与参数描述、instructions、文本摘要、警告与错误消息。不翻译：工具名、参数与字段名、CLI 选项名、错误码与警告码、枚举值、查询字段与操作符、协议方法名以及 details 的键名。',
   'help.concepts.body':
-    '文档包含 scriptInfo 原始行、23 个字段的 styles、10 个字段的 events、只读的 attachments 与 unknownSections，以及 warnings。source.revision 是原始文件字节的 sha256。写入采用全量文档语义并携带 expectedRevision：未变化的行保留原始字节，变化的行按原 Format 顺序重新序列化，新增实体追加到对应段落，附件、未知段与被跳过的行永不修改。',
+    '文档包含 scriptInfo 原始行、23 个字段的 styles、10 个字段的 events、只读的 attachments 与 unknownSections，以及 warnings。SRT 文档的 formats 为 null，scriptInfo、styles、attachments 与 unknownSections 恒为空，事件固定为 dialogue 且 layer 为 0、style/name/effect 为空、边距为 0、多行文本以换行符连接。source.revision 是原始文件字节的 sha256。写入采用全量文档语义并携带 expectedRevision：ASS 未变化的行保留原始字节，变化的行按原 Format 顺序重新序列化，新增实体追加到对应段落，附件、未知段与被跳过的行永不修改；SRT 未变化的 cue 保留原始时间轴行与文本行，序号始终按最终顺序从 1 连续重排。',
   'help.options.intro':
     '用法：subtitle-edit-mcp [serve] --root <dir> [options]；subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]；subtitle-edit-mcp --help；subtitle-edit-mcp --version。',
   'help.tools.intro': '使用 help(topic: "tool:<name>") 查看完整的参数、返回、错误与示例文档。',
 
   // 指令与摘要
   instructions:
-    '本服务读写本地 ASS 字幕文件，并可按时间戳渲染预览截图。如果对任何工具、参数、字段、查询语法、渲染选项、沙箱 API 或错误处理不清楚，请先调用 help 工具；CLI：subtitle-edit-mcp help；HTTP：GET /help。语言：默认响应语言为 en。请推断用户对话语言，并在每次工具调用中把它对应的 BCP 47 标签作为 lang 参数传入（例如简体中文传 zh-Hans-CN），以便帮助、摘要、警告与错误和对话语言一致。编辑流程：list_subtitles -> read_subtitle 获取 revision -> 修改文档 -> 携带 expectedRevision 调用 write_subtitle。写入采用全量文档语义：省略的事件和样式会被删除。预览流程：render_preview，传 path、timestampMs、viewport，以及可选的图片或视频背景。',
+    '本服务读写本地 ASS 与 SRT 字幕文件，并可按时间戳渲染预览截图。如果对任何工具、参数、字段、查询语法、渲染选项、沙箱 API 或错误处理不清楚，请先调用 help 工具；CLI：subtitle-edit-mcp help；HTTP：GET /help。语言：默认响应语言为 en。请推断用户对话语言，并在每次工具调用中把它对应的 BCP 47 标签作为 lang 参数传入（例如简体中文传 zh-Hans-CN），以便帮助、摘要、警告与错误和对话语言一致。编辑流程：list_subtitles -> read_subtitle 获取 revision -> 修改文档 -> 携带 expectedRevision 调用 write_subtitle。写入采用全量文档语义：省略的事件和样式会被删除。预览流程：render_preview，传 path、timestampMs、viewport，以及可选的图片或视频背景。',
   'summary.help': '{topic} 的帮助（{lang}）',
   'summary.list': '找到 {count} 个字幕文件',
   'summary.read': '已读取 {path}：{events} 个事件，revision {revision}',
@@ -283,19 +285,19 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.field.path': '相对根目录的文件路径。',
   'help.field.id': '事件 id，在当前 revision 内唯一。',
   'help.field.type': '事件类型：dialogue 或 comment。',
-  'help.field.layer': '事件图层。',
+  'help.field.layer': '事件图层；SRT 恒为 0。',
   'help.field.startMs': '开始时间（毫秒）。',
   'help.field.endMs': '结束时间（毫秒）。',
   'help.field.durationMs': '派生时长（毫秒，endMs - startMs）。',
-  'help.field.style': '样式名。',
-  'help.field.name': 'ASS Name 字段（说话人或角色）。',
-  'help.field.marginL': '左边距。',
-  'help.field.marginR': '右边距。',
-  'help.field.marginV': '垂直边距。',
-  'help.field.effect': '特效文本。',
-  'help.field.text': '原始 ASS 文本，包含覆盖标签。',
-  'help.field.plainText': '移除覆盖标签后的纯文本。',
-  'help.field.sourceLine': '事件在原文件中的起始行号。',
+  'help.field.style': '样式名；SRT 恒为空字符串。',
+  'help.field.name': 'ASS Name 字段（说话人或角色）；SRT 恒为空字符串。',
+  'help.field.marginL': '左边距；SRT 恒为 0。',
+  'help.field.marginR': '右边距；SRT 恒为 0。',
+  'help.field.marginV': '垂直边距；SRT 恒为 0。',
+  'help.field.effect': '特效文本；SRT 恒为空字符串。',
+  'help.field.text': 'ASS 原始文本（含覆盖标签）；SRT 为 cue 原始文本，多行以换行符连接。',
+  'help.field.plainText': '派生纯文本：ASS 移除覆盖标签；SRT 同时移除 <...> 与 {...} 标签。',
+  'help.field.sourceLine': '事件在原文件中的起始行号；SRT 为 cue 起始行（含序号行时为序号行）。',
   'help.field.typeValues': 'dialogue | comment',
   'help.field.int': '整数',
   'help.field.string': '字符串',

@@ -16,6 +16,7 @@ beforeEach(async () => {
   await fs.writeFile(path.join(root, 'b.ass'), 'x')
   await fs.writeFile(path.join(root, 'a.ASS'), 'x')
   await fs.writeFile(path.join(root, 'sub', 'c.ass'), 'x')
+  await fs.writeFile(path.join(root, 'd.srt'), 'x')
   await fs.writeFile(path.join(root, 'note.txt'), 'x')
   sandbox = await RootSandbox.create(root)
 })
@@ -26,7 +27,7 @@ afterEach(async () => {
 
 describe('RootSandbox', () => {
   it('resolves existing .ass files and directories', async () => {
-    const target = await sandbox.resolveExistingFile('sub/c.ass', { requireAss: true })
+    const target = await sandbox.resolveExistingFile('sub/c.ass', { requireSubtitle: true })
     expect(target.relative).toBe('sub/c.ass')
     expect(target.real).toContain('c.ass')
     const dir = await sandbox.resolveExistingDirectory('.')
@@ -43,18 +44,20 @@ describe('RootSandbox', () => {
       'CON.ass',
       'sub/bad:name.ass',
     ]) {
-      await expect(sandbox.resolveExistingFile(bad, { requireAss: true })).rejects.toMatchObject({
+      await expect(
+        sandbox.resolveExistingFile(bad, { requireSubtitle: true }),
+      ).rejects.toMatchObject({
         code: expect.stringMatching(/PATH_INVALID|PATH_OUTSIDE_ROOT/),
       })
     }
     await expect(
-      sandbox.resolveExistingFile(path.join(root, '..', 'x.ass'), { requireAss: true }),
+      sandbox.resolveExistingFile(path.join(root, '..', 'x.ass'), { requireSubtitle: true }),
     ).rejects.toMatchObject({ code: 'PATH_OUTSIDE_ROOT' })
     await expect(
-      sandbox.resolveExistingFile('note.txt', { requireAss: true }),
+      sandbox.resolveExistingFile('note.txt', { requireSubtitle: true }),
     ).rejects.toMatchObject({ code: 'UNSUPPORTED_FORMAT' })
     await expect(
-      sandbox.resolveExistingFile('missing.ass', { requireAss: true }),
+      sandbox.resolveExistingFile('missing.ass', { requireSubtitle: true }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
     await expect(sandbox.resolveExistingDirectory('b.ass')).rejects.toMatchObject({
       code: 'NOT_A_DIRECTORY',
@@ -63,7 +66,7 @@ describe('RootSandbox', () => {
 
   it('allows absolute paths inside root', async () => {
     const abs = path.join(root, 'b.ass')
-    const target = await sandbox.resolveExistingFile(abs, { requireAss: true })
+    const target = await sandbox.resolveExistingFile(abs, { requireSubtitle: true })
     expect(target.relative).toBe('b.ass')
   })
 
@@ -77,11 +80,17 @@ describe('RootSandbox', () => {
     expect(existing.exists).toBe(true)
   })
 
-  it('lists ass files recursively and non-recursively in sorted order', async () => {
-    const all = await sandbox.listAssFiles('.', true)
-    expect(all.files.map((file) => file.path)).toEqual(['a.ASS', 'b.ass', 'sub/c.ass'])
-    const flat = await sandbox.listAssFiles('.', false)
-    expect(flat.files.map((file) => file.path)).toEqual(['a.ASS', 'b.ass'])
+  it('lists subtitle files recursively and non-recursively in sorted order', async () => {
+    const all = await sandbox.listSubtitleFiles('.', true)
+    expect(all.files.map((file) => file.path)).toEqual(['a.ASS', 'b.ass', 'd.srt', 'sub/c.ass'])
+    expect(all.files.find((file) => file.path === 'd.srt')?.format).toBe('srt')
+    const flat = await sandbox.listSubtitleFiles('.', false)
+    expect(flat.files.map((file) => file.path)).toEqual(['a.ASS', 'b.ass', 'd.srt'])
+  })
+
+  it('accepts .srt for existing subtitle resolution', async () => {
+    const target = await sandbox.resolveExistingFile('d.srt', { requireSubtitle: true })
+    expect(target.relative).toBe('d.srt')
   })
 
   it('returns serializable AppError via helper', () => {

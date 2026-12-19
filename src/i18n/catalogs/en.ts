@@ -40,6 +40,7 @@ export const en = {
   'warn.ENCODING_NO_BOM': 'File has no byte order mark; assuming UTF-8',
   'warn.SKIPPED_STYLE_LINE': 'Skipped an invalid style line',
   'warn.SKIPPED_EVENT_LINE': 'Skipped an invalid event line',
+  'warn.SKIPPED_SRT_BLOCK': 'Skipped an invalid SRT cue block',
   'warn.LEGACY_FORMAT_ALIAS': 'Event format uses legacy field aliases',
   'warn.DUPLICATE_STYLE': 'Duplicate style name',
   'warn.UNKNOWN_STYLE': 'Event references an undefined style',
@@ -61,13 +62,13 @@ export const en = {
   'tool.help.desc':
     'Query built-in help for tools, parameters, CLI options, query syntax, rendering, and sandbox usage. Call this first whenever anything is unclear.',
   'tool.list_subtitles.desc':
-    'List ASS subtitle files under the root directory. If unsure about parameters, call help with topic "tool:list_subtitles".',
+    'List ASS and SRT subtitle files under the root directory. If unsure about parameters, call help with topic "tool:list_subtitles".',
   'tool.read_subtitle.desc':
-    'Read and parse a complete ASS subtitle document with its revision. If unsure about the result shape, call help with topic "tool:read_subtitle".',
+    'Read and parse a complete ASS or SRT subtitle document with its revision. If unsure about the result shape, call help with topic "tool:read_subtitle".',
   'tool.query_events.desc':
     'Query subtitle events with a structured JSON AST for keywords, field filters, time ranges, and logical operators. If unsure about fields or operators, call help with topic "query".',
   'tool.render_preview.desc':
-    'Render a preview screenshot of an ASS subtitle at a timestamp with an optional color, image, or video background in full, background, or subtitles-only mode. If unsure about parameters or delivery, call help with topic "render".',
+    'Render a preview screenshot of an ASS or SRT subtitle at a timestamp with an optional color, image, or video background in full, background, or subtitles-only mode. If unsure about parameters or delivery, call help with topic "render".',
   'tool.write_subtitle.desc':
     'Write a complete subtitle document back to disk using expectedRevision concurrency control and minimal line rewrites. If unsure about fields or write semantics, call help with topic "tool:write_subtitle".',
   'tool.run_script.desc':
@@ -88,7 +89,7 @@ export const en = {
   'param.where': 'Query condition JSON AST; matches all events when omitted.',
   'param.orderBy': 'Sort order, up to 3 entries; defaults to path asc, sourceLine asc.',
   'param.document':
-    'Complete subtitle document to write (schemaVersion 1 with scriptInfo, styles, and events).',
+    'Complete subtitle document to write (schemaVersion 1 with scriptInfo, styles, and events; for SRT only events[].type, startMs, endMs, and text are used).',
   'param.expectedRevision': 'Revision of the file that was read; required when updating.',
   'param.create':
     'Set true to create a new file; fails if it already exists or the parent directory does not exist.',
@@ -171,14 +172,14 @@ export const en = {
   'help.hint':
     'If any tool, parameter, field, query operator, render option, sandbox API, or error is unclear, call the help tool first. CLI: subtitle-edit-mcp help; HTTP: GET /help.',
   'help.overview.intro':
-    'subtitle-edit-mcp reads, queries, renders, and writes local ASS subtitle files over stateless HTTP MCP (protocol 2026-07-28).',
+    'subtitle-edit-mcp reads, queries, renders, and writes local ASS and SRT subtitle files over stateless HTTP MCP (protocol 2026-07-28).',
   'help.overview.commandsHeading': 'Commands',
   'help.overview.toolsHeading': 'Tools',
   'help.overview.optionsHeading': 'CLI options',
   'help.overview.topicsHeading': 'Help topics',
   'help.overview.endpointHeading': 'Endpoint',
   'help.workflow.steps':
-    '1. Unsure about anything: call help first.\n2. list_subtitles to discover .ass files under the root.\n3. read_subtitle to get the full document and its source.revision.\n4. Optional: query_events for targeted reads, or run_script for custom processing.\n5. Optional: render_preview for a screenshot at a timestamp (background can be color, image, or video).\n6. Modify the document (full document semantics; omitted events and styles are deleted).\n7. write_subtitle with expectedRevision; on REVISION_CONFLICT re-read and retry.',
+    '1. Unsure about anything: call help first.\n2. list_subtitles to discover .ass and .srt files under the root.\n3. read_subtitle to get the full document and its source.revision.\n4. Optional: query_events for targeted reads, or run_script for custom processing.\n5. Optional: render_preview for a screenshot at a timestamp (background can be color, image, or video).\n6. Modify the document (full document semantics; omitted events and styles are deleted).\n7. write_subtitle with expectedRevision; on REVISION_CONFLICT re-read and retry.',
   'help.query.intro':
     'query_events accepts a JSON AST only; SQL text and dynamic evaluation are rejected. The root is a predicate or a logical node using op "and", "or", or "not".',
   'help.query.fieldsHeading': 'Fields',
@@ -229,7 +230,7 @@ export const en = {
   'help.i18n.scope':
     'Localized: help content, CLI messages, tool and parameter descriptions, instructions, summaries, warnings, and error messages. Not translated: tool names, parameter and field names, CLI option names, error and warning codes, enum values, query fields and operators, protocol methods, and details keys.',
   'help.concepts.body':
-    'A document contains scriptInfo raw lines, styles with 23 fields, events with 10 fields, read-only attachments and unknownSections, and warnings. source.revision is sha256 of the raw file bytes. Writes use full-document semantics with expectedRevision: unchanged lines keep their original bytes, changed lines are re-serialized in the original Format order, new entities are appended to their section, attachments, unknown sections, and skipped lines are never modified.',
+    'An ASS document contains scriptInfo raw lines, styles with 23 fields, events with 10 fields, read-only attachments and unknownSections, and warnings. An SRT document uses the same event shape with formats: null and empty scriptInfo, styles, attachments, and unknownSections; SRT events are always dialogue with layer 0, empty style/name/effect, zero margins, and multiline text joined by newlines. source.revision is sha256 of the raw file bytes. Writes use full-document semantics with expectedRevision: for ASS, unchanged lines keep their original bytes, changed lines are re-serialized in the original Format order, new entities are appended to their section, attachments, unknown sections, and skipped lines are never modified; for SRT, unchanged cues keep their timing and text lines while the cue index is renumbered sequentially from 1.',
   'help.options.intro':
     'Usage: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
   'help.tools.intro':
@@ -237,7 +238,7 @@ export const en = {
 
   // Instructions and summaries
   instructions:
-    "This server reads and writes local ASS subtitle files and renders preview screenshots at a given timestamp. If you are unsure about any tool, parameter, field, query syntax, render options, sandbox API, or error handling, call the help tool first; CLI: subtitle-edit-mcp help; HTTP: GET /help. Language: the default response language is en. Infer the language of the user's conversation and pass its BCP 47 tag as the lang argument on every tool call (for example, zh-Hans-CN for Simplified Chinese) so help, summaries, warnings, and errors match the conversation. Edit flow: list_subtitles -> read_subtitle to get revision -> modify document -> write_subtitle with expectedRevision. Writes use full-document semantics: omitted events and styles are deleted. Preview flow: render_preview with path, timestampMs, viewport, and optional image or video background.",
+    "This server reads and writes local ASS and SRT subtitle files and renders preview screenshots at a given timestamp. If you are unsure about any tool, parameter, field, query syntax, render options, sandbox API, or error handling, call the help tool first; CLI: subtitle-edit-mcp help; HTTP: GET /help. Language: the default response language is en. Infer the language of the user's conversation and pass its BCP 47 tag as the lang argument on every tool call (for example, zh-Hans-CN for Simplified Chinese) so help, summaries, warnings, and errors match the conversation. Edit flow: list_subtitles -> read_subtitle to get revision -> modify document -> write_subtitle with expectedRevision. Writes use full-document semantics: omitted events and styles are deleted. Preview flow: render_preview with path, timestampMs, viewport, and optional image or video background.",
   'summary.help': 'Help for {topic} ({lang})',
   'summary.list': 'Found {count} subtitle file(s)',
   'summary.read': 'Read {path}: {events} event(s), revision {revision}',
@@ -300,19 +301,20 @@ export const en = {
   'help.field.path': 'File path relative to the root.',
   'help.field.id': 'Event id, unique within the current revision.',
   'help.field.type': 'Event type: dialogue or comment.',
-  'help.field.layer': 'Event layer.',
+  'help.field.layer': 'Event layer; 0 for SRT.',
   'help.field.startMs': 'Start time in milliseconds.',
   'help.field.endMs': 'End time in milliseconds.',
   'help.field.durationMs': 'Derived duration in milliseconds (endMs - startMs).',
-  'help.field.style': 'Style name.',
-  'help.field.name': 'ASS Name field (speaker or actor).',
-  'help.field.marginL': 'Left margin.',
-  'help.field.marginR': 'Right margin.',
-  'help.field.marginV': 'Vertical margin.',
-  'help.field.effect': 'Effect text.',
-  'help.field.text': 'Raw ASS text including override tags.',
-  'help.field.plainText': 'Derived plain text with override tags removed.',
-  'help.field.sourceLine': 'Source line number in the original file.',
+  'help.field.style': 'Style name; empty for SRT.',
+  'help.field.name': 'ASS Name field (speaker or actor); empty for SRT.',
+  'help.field.marginL': 'Left margin; 0 for SRT.',
+  'help.field.marginR': 'Right margin; 0 for SRT.',
+  'help.field.marginV': 'Vertical margin; 0 for SRT.',
+  'help.field.effect': 'Effect text; empty for SRT.',
+  'help.field.text': 'Raw text: ASS override tags, or SRT cue text with newlines.',
+  'help.field.plainText':
+    'Derived plain text with override tags removed (SRT also strips HTML-like tags).',
+  'help.field.sourceLine': 'Source line number in the original file (SRT cue start line).',
   'help.field.typeValues': 'dialogue | comment',
   'help.field.int': 'integer',
   'help.field.string': 'string',

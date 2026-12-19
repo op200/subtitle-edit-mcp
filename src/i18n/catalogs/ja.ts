@@ -43,6 +43,7 @@ export const ja: Record<MessageKey, string> = {
   'warn.ENCODING_NO_BOM': 'ファイルにバイトオーダーマークがないため UTF-8 として処理します',
   'warn.SKIPPED_STYLE_LINE': '無効なスタイル行をスキップしました',
   'warn.SKIPPED_EVENT_LINE': '無効なイベント行をスキップしました',
+  'warn.SKIPPED_SRT_BLOCK': '無効な SRT キュー ブロックをスキップしました',
   'warn.LEGACY_FORMAT_ALIAS': 'イベント形式で旧フィールド別名が使われています',
   'warn.DUPLICATE_STYLE': 'スタイル名が重複しています',
   'warn.UNKNOWN_STYLE': 'イベントが未定義のスタイルを参照しています',
@@ -65,13 +66,13 @@ export const ja: Record<MessageKey, string> = {
   'tool.help.desc':
     'ツール、引数、CLI オプション、クエリ構文、レンダリング、サンドボックスの使い方について内蔵ヘルプを照会します。不明な点がある場合は最初にこのツールを呼び出してください。',
   'tool.list_subtitles.desc':
-    'ルートディレクトリ配下の ASS 字幕ファイルを一覧表示します。引数が不明な場合は help を topic "tool:list_subtitles" で呼び出してください。',
+    'ルートディレクトリ配下の ASS および SRT 字幕ファイルを一覧表示します。引数が不明な場合は help を topic "tool:list_subtitles" で呼び出してください。',
   'tool.read_subtitle.desc':
-    'ASS 字幕ドキュメント全体と revision を読み取って解析します。戻り値の形が不明な場合は help を topic "tool:read_subtitle" で呼び出してください。',
+    'ASS または SRT 字幕ドキュメント全体と revision を読み取って解析します。戻り値の形が不明な場合は help を topic "tool:read_subtitle" で呼び出してください。',
   'tool.query_events.desc':
     '構造化 JSON AST で字幕イベントを検索します。キーワード、フィールド条件、時間範囲、論理演算子に対応します。フィールドや演算子が不明な場合は help を topic "query" で呼び出してください。',
   'tool.render_preview.desc':
-    '指定したタイムスタンプで ASS 字幕のプレビュー画像をレンダリングします。単色・画像・動画の背景を重ねられ、full、background、subtitles の3モードに対応します。引数や画像の受け渡しが不明な場合は help を topic "render" で呼び出してください。',
+    '指定したタイムスタンプで ASS または SRT 字幕のプレビュー画像をレンダリングします。単色・画像・動画の背景を重ねられ、full、background、subtitles の3モードに対応します。引数や画像の受け渡しが不明な場合は help を topic "render" で呼び出してください。',
   'tool.write_subtitle.desc':
     'expectedRevision による競合制御と最小限の行書き換えで、字幕ドキュメント全体をディスクに書き戻します。フィールドや書き込み仕様が不明な場合は help を topic "tool:write_subtitle" で呼び出してください。',
   'tool.run_script.desc':
@@ -92,7 +93,7 @@ export const ja: Record<MessageKey, string> = {
   'param.where': '検索条件の JSON AST。省略時はすべてのイベントに一致します。',
   'param.orderBy': '並び順。最大 3 件。既定では path asc、sourceLine asc が追加されます。',
   'param.document':
-    '書き込む字幕ドキュメント全体（schemaVersion 1、scriptInfo・styles・events を含む）。',
+    '書き込む字幕ドキュメント全体（schemaVersion 1、scriptInfo・styles・events を含む。SRT では events[].type、startMs、endMs、text のみ使用）。',
   'param.expectedRevision': '読み取り時の revision。更新時は必須です。',
   'param.create':
     'true で新規ファイルを作成します。既に存在するか、親ディレクトリが存在しない場合は失敗します。',
@@ -171,14 +172,14 @@ export const ja: Record<MessageKey, string> = {
   'help.hint':
     'ツール、引数、フィールド、クエリ演算子、レンダリングオプション、サンドボックス API、エラーについて不明な点があれば、まず help ツールを呼び出してください。CLI: subtitle-edit-mcp help、HTTP: GET /help。',
   'help.overview.intro':
-    'subtitle-edit-mcp はステートレス HTTP MCP（プロトコル 2026-07-28）でローカル ASS 字幕ファイルの読み取り、検索、レンダリング、書き込みを行います。',
+    'subtitle-edit-mcp はステートレス HTTP MCP（プロトコル 2026-07-28）でローカル ASS および SRT 字幕ファイルの読み取り、検索、レンダリング、書き込みを行います。',
   'help.overview.commandsHeading': 'コマンド',
   'help.overview.toolsHeading': 'ツール',
   'help.overview.optionsHeading': 'CLI オプション',
   'help.overview.topicsHeading': 'ヘルプトピック',
   'help.overview.endpointHeading': 'エンドポイント',
   'help.workflow.steps':
-    '1. 不明な点があれば最初に help を呼び出す。\n2. list_subtitles でルート配下の .ass ファイルを探す。\n3. read_subtitle でドキュメント全体と source.revision を取得する。\n4. 必要に応じて query_events で絞り込み、または run_script で独自処理を行う。\n5. 必要に応じて render_preview でタイムスタンプのスクリーンショットを撮る（背景は単色・画像・動画）。\n6. ドキュメントを編集する（全量書き込みのため、省略したイベントとスタイルは削除される）。\n7. expectedRevision を付けて write_subtitle を呼ぶ。REVISION_CONFLICT 時は再読み取りして再試行する。',
+    '1. 不明な点があれば最初に help を呼び出す。\n2. list_subtitles でルート配下の .ass と .srt ファイルを探す。\n3. read_subtitle でドキュメント全体と source.revision を取得する。\n4. 必要に応じて query_events で絞り込み、または run_script で独自処理を行う。\n5. 必要に応じて render_preview でタイムスタンプのスクリーンショットを撮る（背景は単色・画像・動画）。\n6. ドキュメントを編集する（全量書き込みのため、省略したイベントとスタイルは削除される）。\n7. expectedRevision を付けて write_subtitle を呼ぶ。REVISION_CONFLICT 時は再読み取りして再試行する。',
   'help.query.intro':
     'query_events は JSON AST のみを受け付けます。SQL テキストや動的評価は拒否されます。ルートは述語、または op が "and"、"or"、"not" の論理ノードです。',
   'help.query.fieldsHeading': 'フィールド',
@@ -229,7 +230,7 @@ export const ja: Record<MessageKey, string> = {
   'help.i18n.scope':
     'ローカライズ対象: ヘルプ内容、CLI メッセージ、ツールと引数の説明、instructions、テキスト要約、警告、エラーメッセージ。翻訳しないもの: ツール名、引数名とフィールド名、CLI オプション名、エラーコードと警告コード、列挙値、クエリフィールドと演算子、プロトコルメソッド名、details のキー。',
   'help.concepts.body':
-    'ドキュメントには scriptInfo の生の行、23 フィールドの styles、10 フィールドの events、読み取り専用の attachments と unknownSections、warnings が含まれます。source.revision は元ファイルのバイト列の sha256 です。書き込みは expectedRevision 付きの全量ドキュメント方式で、変更のない行は元のバイトを保持し、変更した行は元の Format 順で再シリアル化し、新しいエンティティは該当セクションに追加されます。attachments、unknownSections、スキップされた行は変更されません。',
+    'ドキュメントには scriptInfo の生の行、23 フィールドの styles、10 フィールドの events、読み取り専用の attachments と unknownSections、warnings が含まれます。SRT ドキュメントでは formats は null、scriptInfo・styles・attachments・unknownSections は常に空で、イベントは常に dialogue、layer は 0、style/name/effect は空、マージンは 0、複数行のテキストは改行で連結されます。source.revision は元ファイルのバイト列の sha256 です。書き込みは expectedRevision 付きの全量ドキュメント方式で、ASS の変更のない行は元のバイトを保持し、変更した行は元の Format 順で再シリアル化し、新しいエンティティは該当セクションに追加されます。attachments、unknownSections、スキップされた行は変更されません。SRT の変更のない cue は元のタイムライン行とテキスト行を保持し、番号は常に最終順序で 1 から連続して振り直されます。',
   'help.options.intro':
     '使い方: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version。',
   'help.tools.intro':
@@ -237,7 +238,7 @@ export const ja: Record<MessageKey, string> = {
 
   // 指示と要約
   instructions:
-    'このサーバーはローカル ASS 字幕ファイルを読み書きし、指定したタイムスタンプでプレビュー画像をレンダリングします。ツール、引数、フィールド、クエリ構文、レンダリングオプション、サンドボックス API、エラー処理で不明な点があれば、最初に help ツールを呼び出してください。CLI: subtitle-edit-mcp help、HTTP: GET /help。言語: 既定のレスポンス言語は en です。ユーザーの会話言語を推測し、対応する BCP 47 タグを毎回のツール呼び出しの lang 引数として渡してください（例: 日本語なら ja）。そうすることでヘルプ、要約、警告、エラーが会話言語に一致します。編集手順: list_subtitles -> read_subtitle で revision を取得 -> ドキュメントを編集 -> expectedRevision を付けて write_subtitle。書き込みは全量ドキュメント方式で、省略したイベントとスタイルは削除されます。プレビュー手順: render_preview に path、timestampMs、viewport、必要なら画像または動画の背景を渡します。',
+    'このサーバーはローカル ASS および SRT 字幕ファイルを読み書きし、指定したタイムスタンプでプレビュー画像をレンダリングします。ツール、引数、フィールド、クエリ構文、レンダリングオプション、サンドボックス API、エラー処理で不明な点があれば、最初に help ツールを呼び出してください。CLI: subtitle-edit-mcp help、HTTP: GET /help。言語: 既定のレスポンス言語は en です。ユーザーの会話言語を推測し、対応する BCP 47 タグを毎回のツール呼び出しの lang 引数として渡してください（例: 日本語なら ja）。そうすることでヘルプ、要約、警告、エラーが会話言語に一致します。編集手順: list_subtitles -> read_subtitle で revision を取得 -> ドキュメントを編集 -> expectedRevision を付けて write_subtitle。書き込みは全量ドキュメント方式で、省略したイベントとスタイルは削除されます。プレビュー手順: render_preview に path、timestampMs、viewport、必要なら画像または動画の背景を渡します。',
   'summary.help': '{topic} のヘルプ（{lang}）',
   'summary.list': '{count} 件の字幕ファイルが見つかりました',
   'summary.read': '{path} を読み取りました: {events} 件のイベント、revision {revision}',
@@ -302,19 +303,22 @@ export const ja: Record<MessageKey, string> = {
   'help.field.path': 'ルートからの相対ファイルパス。',
   'help.field.id': '現在の revision 内で一意なイベント id。',
   'help.field.type': 'イベント種別: dialogue または comment。',
-  'help.field.layer': 'イベントのレイヤー。',
+  'help.field.layer': 'イベントのレイヤー。SRT では常に 0。',
   'help.field.startMs': '開始時刻（ミリ秒）。',
   'help.field.endMs': '終了時刻（ミリ秒）。',
   'help.field.durationMs': '派生した長さ（ミリ秒、endMs - startMs）。',
-  'help.field.style': 'スタイル名。',
-  'help.field.name': 'ASS の Name フィールド（話者または役名）。',
-  'help.field.marginL': '左マージン。',
-  'help.field.marginR': '右マージン。',
-  'help.field.marginV': '垂直マージン。',
-  'help.field.effect': 'エフェクト文字列。',
-  'help.field.text': 'オーバーライドタグを含む生の ASS テキスト。',
-  'help.field.plainText': 'オーバーライドタグを除いたプレーンテキスト。',
-  'help.field.sourceLine': '元ファイルでのイベントの開始行番号。',
+  'help.field.style': 'スタイル名。SRT では常に空文字列。',
+  'help.field.name': 'ASS の Name フィールド（話者または役名）。SRT では常に空文字列。',
+  'help.field.marginL': '左マージン。SRT では常に 0。',
+  'help.field.marginR': '右マージン。SRT では常に 0。',
+  'help.field.marginV': '垂直マージン。SRT では常に 0。',
+  'help.field.effect': 'エフェクト文字列。SRT では常に空文字列。',
+  'help.field.text':
+    'オーバーライドタグを含む生の ASS テキスト。SRT は cue の生テキスト（複数行は改行で連結）。',
+  'help.field.plainText':
+    'タグを除いたプレーンテキスト。ASS はオーバーライドタグを除去し、SRT は <...> と {...} も除去。',
+  'help.field.sourceLine':
+    '元ファイルでのイベントの開始行番号。SRT は cue の開始行（番号行があれば番号行）。',
   'help.field.typeValues': 'dialogue | comment',
   'help.field.int': '整数',
   'help.field.string': '文字列',

@@ -46,6 +46,15 @@ const SAMPLE_ASS = sampleAss('Main Sample', [
 const NESTED_ASS = sampleAss('Nested', [
   'Dialogue: 0,0:00:00.00,0:00:01.00,Default,Carol,0,0,0,,Nested hello',
 ])
+const SAMPLE_SRT = [
+  '1',
+  '00:00:00,000 --> 00:00:02,000',
+  'Hello <i>SRT</i>',
+  '',
+  '2',
+  '00:00:03,000 --> 00:00:04,000',
+  'Second cue',
+].join('\n')
 
 interface TestServer {
   services: AppServices
@@ -262,6 +271,10 @@ beforeAll(async () => {
   await fs.writeFile(
     path.join(root, 'sample.ass'),
     Buffer.concat([UTF8_BOM, Buffer.from(SAMPLE_ASS, 'utf8')]),
+  )
+  await fs.writeFile(
+    path.join(root, 'sample.srt'),
+    Buffer.concat([UTF8_BOM, Buffer.from(SAMPLE_SRT, 'utf8')]),
   )
   await fs.mkdir(path.join(root, 'sub'), { recursive: true })
   await fs.writeFile(
@@ -805,10 +818,12 @@ describe('MCP tools/call', () => {
     expect(listed.files.map((file) => file.path)).toEqual([
       'broken/broken.ass',
       'sample.ass',
+      'sample.srt',
       'sub/nested.ass',
     ])
     for (const file of listed.files) {
-      expect(file.format).toBe('ass')
+      const filePath = file.path as string
+      expect(file.format).toBe(filePath.endsWith('.srt') ? 'srt' : 'ass')
       expect(typeof file.sizeBytes).toBe('number')
       expect(typeof file.modifiedAt).toBe('string')
     }
@@ -860,8 +875,194 @@ describe('MCP tools/call', () => {
         }),
       ),
     )
-    expect(directoryQuery.filesScanned).toBe(1)
-    expect(directoryQuery.rows.map((row) => row.path)).toEqual(['sample.ass', 'sample.ass'])
+    expect(directoryQuery.filesScanned).toBe(2)
+    expect(directoryQuery.rows.map((row) => row.path)).toEqual([
+      'sample.ass',
+      'sample.ass',
+      'sample.srt',
+      'sample.srt',
+    ])
+  })
+
+  it('supports SRT documents over MCP with continuous renumbering', async () => {
+    const read = toolStructured<{ document: Record<string, unknown> }>(
+      getRpcResult(await callTool(main, 'read_subtitle', { path: 'sample.srt' })),
+    )
+    const doc = read.document
+    const source = doc.source as Record<string, unknown>
+    expect(source.path).toBe('sample.srt')
+    expect(source.format).toBe('srt')
+    expect(source.revision).toMatch(/^sha256:[0-9a-f]{64}$/)
+    expect(doc.formats).toBeNull()
+    expect(doc.scriptInfo).toEqual([])
+    expect(doc.styles).toEqual([])
+    expect(doc.attachments).toEqual([])
+    expect(doc.unknownSections).toEqual([])
+    expect(doc.warnings).toEqual([])
+    const events = doc.events as Array<Record<string, unknown>>
+    expect(events).toHaveLength(2)
+    expect(events[0]).toMatchObject({
+      id: 'ev:0',
+      type: 'dialogue',
+      layer: 0,
+      startMs: 0,
+      endMs: 2000,
+      style: '',
+      name: '',
+      marginL: 0,
+      marginR: 0,
+      marginV: 0,
+      effect: '',
+      text: 'Hello <i>SRT</i>',
+      sourceLine: 1,
+    })
+    expect(events[1]).toMatchObject({
+      id: 'ev:1',
+      startMs: 3000,
+      endMs: 4000,
+      text: 'Second cue',
+      sourceLine: 5,
+    })
+
+    const queried = toolStructured<{ rows: Array<Record<string, unknown>> }>(
+      getRpcResult(
+        await callTool(main, 'query_events', {
+          path: 'sample.srt',
+          select: ['id', 'plainText', 'style', 'layer'],
+          where: { field: 'plainText', op: 'contains', value: 'SRT' },
+        }),
+      ),
+    )
+    expect(queried.rows).toEqual([
+      { path: 'sample.srt', id: 'ev:0', plainText: 'Hello SRT', style: '', layer: 0 },
+    ])
+
+    const write = toolStructured<{
+      path: string
+      revision: string
+      created: boolean
+      noop: boolean
+      diff: Record<string, number>
+      warnings: unknown[]
+    }>(
+      getRpcResult(
+        await callTool(main, 'write_subtitle', {
+          path: 'sample.srt',
+          expectedRevision: source.revision,
+          document: {
+            schemaVersion: 1,
+            scriptInfo: doc.scriptInfo,
+            styles: doc.styles,
+            events: [
+              events[0],
+              {
+                type: 'dialogue',
+                layer: 0,
+                startMs: 2000,
+                endMs: 2500,
+                style: '',
+                name: '',
+                marginL: 0,
+                marginR: 0,
+                marginV: 0,
+                effect: '',
+                text: 'Inserted\nLine',
+              },
+              events[1],
+            ],
+          },
+        }),
+      ),
+    )
+    expect(write).toMatchObject({ path: 'sample.srt', created: false, noop: false, warnings: [] })
+    expect(write.diff).toMatchObject({
+      eventsAdded: 1,
+      eventsModified: 0,
+      eventsRemoved: 0,
+      linesAdded: 5,
+      linesRemoved: 1,
+    })
+    const bytes = await fs.readFile(path.join(root, 'sample.srt'))
+    expect(bytes.subarray(0, 3)).toEqual(UTF8_BOM)
+    expect(bytes.subarray(3).toString('utf8')).toBe(
+      [
+        '1',
+        '00:00:00,000 --> 00:00:02,000',
+        'Hello <i>SRT</i>',
+        '',
+        '2',
+        '00:00:02,000 --> 00:00:02,500',
+        'Inserted',
+        'Line',
+        '',
+        '3',
+        '00:00:03,000 --> 00:00:04,000',
+        'Second cue',
+      ].join('\n'),
+    )
+
+    const created = toolStructured<{
+      created: boolean
+      revision: string
+      diff: Record<string, number>
+      warnings: unknown[]
+    }>(
+      getRpcResult(
+        await callTool(main, 'write_subtitle', {
+          path: 'created.srt',
+          create: true,
+          document: {
+            schemaVersion: 1,
+            scriptInfo: [],
+            styles: [],
+            events: [
+              {
+                type: 'dialogue',
+                layer: 0,
+                startMs: 0,
+                endMs: 1000,
+                style: '',
+                name: '',
+                marginL: 0,
+                marginR: 0,
+                marginV: 0,
+                effect: '',
+                text: 'One\nTwo',
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    expect(created.created).toBe(true)
+    expect(created.warnings).toEqual([])
+    expect(created.diff).toMatchObject({ eventsAdded: 1, linesAdded: 4 })
+    const createdBytes = await fs.readFile(path.join(root, 'created.srt'))
+    expect(createdBytes.subarray(0, 3)).toEqual(UTF8_BOM)
+    expect(createdBytes.subarray(3).toString('utf8')).toBe(
+      ['1', '00:00:00,000 --> 00:00:01,000', 'One', 'Two'].join('\n'),
+    )
+
+    const invalid = parseToolError(
+      getRpcResult(
+        await callTool(main, 'write_subtitle', {
+          path: 'invalid.srt',
+          create: true,
+          document: {
+            schemaVersion: 1,
+            scriptInfo: [],
+            styles: [],
+            events: [{ type: 'comment', startMs: 0, endMs: 1, text: 'x' }],
+          },
+        }),
+      ),
+    )
+    expect(invalid.code).toBe('INVALID_DOCUMENT')
+    expect(invalid.details.field).toBe('events[0].type')
+    expect(invalid.details.help).toEqual({
+      tool: 'help',
+      arguments: { topic: 'tool:write_subtitle' },
+    })
   })
 
   it('localizes encoding errors and keeps raw warnings in details', async () => {

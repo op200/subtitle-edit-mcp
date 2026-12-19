@@ -1,7 +1,7 @@
 import type { Locale } from './i18n/locales.ts'
 
 export const SERVER_NAME = 'subtitle-edit-mcp'
-export const SERVER_VERSION = '0.3.0'
+export const SERVER_VERSION = '0.4.0'
 export const MCP_PROTOCOL_VERSION = '2026-07-28'
 
 export interface ServerConfig {

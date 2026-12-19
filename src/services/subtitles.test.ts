@@ -546,3 +546,374 @@ describe('SubtitleService listing and querying', () => {
     })
   })
 })
+
+function srtEvent(startMs: number, endMs: number, text: string) {
+  return {
+    type: 'dialogue' as const,
+    layer: 0,
+    startMs,
+    endMs,
+    style: '',
+    name: '',
+    marginL: 0,
+    marginR: 0,
+    marginV: 0,
+    effect: '',
+    text,
+  }
+}
+
+function srtDocument(events: unknown[]) {
+  return { schemaVersion: 1, scriptInfo: [], styles: [], events }
+}
+
+describe('SubtitleService SRT support', () => {
+  it('reads SRT documents with unified defaults and localized warnings', async () => {
+    await fs.writeFile(
+      path.join(dir, 'sample.srt'),
+      encodeText(
+        [
+          '1',
+          '00:00:01,000 --> 00:00:02,500',
+          'Hello <i>world</i>',
+          'Second line',
+          '',
+          'bad block',
+          '',
+          '3',
+          '00:00:03,000 --> 00:00:04,000',
+          'Third',
+        ].join('\n'),
+        NEW_FILE_ENCODING,
+      ),
+    )
+    const en = await service.readSubtitle({ path: 'sample.srt' }, 'en')
+    expect(en.document.source).toMatchObject({
+      path: 'sample.srt',
+      format: 'srt',
+      encoding: 'utf-8',
+      hasBom: true,
+      lineEnding: 'lf',
+    })
+    expect(en.document.formats).toBeNull()
+    expect(en.document.scriptInfo).toEqual([])
+    expect(en.document.styles).toEqual([])
+    expect(en.document.attachments).toEqual([])
+    expect(en.document.unknownSections).toEqual([])
+    expect(en.document.events).toHaveLength(2)
+    expect(en.document.events[0]).toEqual({
+      id: 'ev:0',
+      type: 'dialogue',
+      layer: 0,
+      startMs: 1000,
+      endMs: 2500,
+      style: '',
+      name: '',
+      marginL: 0,
+      marginR: 0,
+      marginV: 0,
+      effect: '',
+      text: 'Hello <i>world</i>\nSecond line',
+      sourceLine: 1,
+    })
+    expect(en.document.events[1]).toMatchObject({
+      id: 'ev:1',
+      startMs: 3000,
+      endMs: 4000,
+      text: 'Third',
+      sourceLine: 8,
+    })
+    expect(en.document.warnings.map((warning) => warning.code)).toEqual(['SKIPPED_SRT_BLOCK'])
+    expect(en.document.warnings[0]?.line).toBe(6)
+
+    const zh = await service.readSubtitle({ path: 'sample.srt' }, 'zh-Hans-CN')
+    expect(zh.document.warnings[0]?.code).toBe('SKIPPED_SRT_BLOCK')
+    expect(zh.document.warnings[0]?.message).not.toBe(en.document.warnings[0]?.message)
+
+    const tiny = await createService({ maxEvents: 1 })
+    await expect(tiny.readSubtitle({ path: 'sample.srt' }, 'en')).rejects.toMatchObject({
+      code: 'TOO_MANY_EVENTS',
+      details: { count: 2, limit: 1 },
+    })
+  })
+
+  it('lists and queries ASS and SRT files together', async () => {
+    await fs.writeFile(
+      path.join(dir, 'a.ass'),
+      encodeText(
+        sampleText('A', [
+          'Dialogue: 0,0:00:00.00,0:00:02.00,Default,Alice,0,0,0,,Hello {\\i1}World{\\i0}',
+        ]),
+        NEW_FILE_ENCODING,
+      ),
+    )
+    await fs.mkdir(path.join(dir, 'sub'), { recursive: true })
+    await fs.writeFile(
+      path.join(dir, 'sub', 'b.srt'),
+      encodeText(
+        ['1', '00:00:01,000 --> 00:00:02,000', '<i>Hello</i> {\\an8}SRT', 'line two'].join('\n'),
+        NEW_FILE_ENCODING,
+      ),
+    )
+
+    const listed = await service.listSubtitles({})
+    expect(listed.files.map((file) => ({ path: file.path, format: file.format }))).toEqual([
+      { path: 'a.ass', format: 'ass' },
+      { path: 'sub/b.srt', format: 'srt' },
+    ])
+
+    const queried = await service.queryEvents(
+      {
+        directory: '.',
+        select: ['id', 'type', 'layer', 'style', 'name', 'marginL', 'effect', 'text', 'plainText'],
+        where: { field: 'plainText', op: 'contains', value: 'hello', caseSensitive: false },
+        includeTotal: true,
+      },
+      'en',
+    )
+    expect(queried.filesScanned).toBe(2)
+    expect(queried.total).toBe(2)
+    expect(queried.rows).toEqual([
+      {
+        path: 'a.ass',
+        id: 'ev:0',
+        type: 'dialogue',
+        layer: 0,
+        style: 'Default',
+        name: 'Alice',
+        marginL: 0,
+        effect: '',
+        text: 'Hello {\\i1}World{\\i0}',
+        plainText: 'Hello World',
+      },
+      {
+        path: 'sub/b.srt',
+        id: 'ev:0',
+        type: 'dialogue',
+        layer: 0,
+        style: '',
+        name: '',
+        marginL: 0,
+        effect: '',
+        text: '<i>Hello</i> {\\an8}SRT\nline two',
+        plainText: 'Hello SRT\nline two',
+      },
+    ])
+
+    const single = await service.queryEvents(
+      { path: 'sub/b.srt', select: ['id', 'plainText'] },
+      'en',
+    )
+    expect(single.filesScanned).toBe(1)
+    expect(single.rows).toEqual([
+      { path: 'sub/b.srt', id: 'ev:0', plainText: 'Hello SRT\nline two' },
+    ])
+  })
+
+  it('creates SRT files as UTF-8 BOM LF and validates SRT drafts', async () => {
+    const draft = srtDocument([srtEvent(0, 1500, 'Hello\nWorld'), srtEvent(1500, 2500, 'Next')])
+    const created = await service.writeSubtitle(
+      { path: 'fresh.srt', create: true, document: draft },
+      'en',
+    )
+    expect(created).toMatchObject({ path: 'fresh.srt', created: true, noop: false, warnings: [] })
+    expect(created.diff).toEqual({
+      eventsAdded: 2,
+      eventsModified: 0,
+      eventsRemoved: 0,
+      stylesAdded: 0,
+      stylesModified: 0,
+      stylesRemoved: 0,
+      scriptInfoChanged: 0,
+      linesAdded: 8,
+      linesRemoved: 0,
+    })
+    const bytes = await fs.readFile(path.join(dir, 'fresh.srt'))
+    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]))
+    const text = bytes.subarray(3).toString('utf8')
+    expect(text).toBe(
+      [
+        '1',
+        '00:00:00,000 --> 00:00:01,500',
+        'Hello',
+        'World',
+        '',
+        '2',
+        '00:00:01,500 --> 00:00:02,500',
+        'Next',
+      ].join('\n'),
+    )
+    expect(created.revision).toBe(sha256Revision(bytes))
+
+    const loaded = await service.readSubtitle({ path: 'fresh.srt' }, 'en')
+    const noop = await service.writeSubtitle(
+      {
+        path: 'fresh.srt',
+        expectedRevision: loaded.document.source.revision,
+        document: srtDocument(loaded.document.events),
+      },
+      'en',
+    )
+    expect(noop).toMatchObject({ noop: true, revision: loaded.document.source.revision })
+
+    await expect(
+      service.writeSubtitle({ path: 'fresh.srt', create: true, document: draft }, 'en'),
+    ).rejects.toMatchObject({ code: 'ALREADY_EXISTS', details: { path: 'fresh.srt' } })
+
+    const minimal = await service.writeSubtitle(
+      {
+        path: 'minimal.srt',
+        create: true,
+        document: {
+          schemaVersion: 1,
+          scriptInfo: [],
+          styles: [],
+          events: [{ type: 'dialogue', startMs: 0, endMs: 1000, text: 'Min' }],
+        },
+      },
+      'en',
+    )
+    expect(minimal.created).toBe(true)
+
+    await expect(
+      service.writeSubtitle(
+        {
+          path: 'bad.srt',
+          create: true,
+          document: srtDocument([{ ...srtEvent(0, 1000, 'x'), type: 'comment' }]),
+        },
+        'en',
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_DOCUMENT', details: { field: 'events[0].type' } })
+    await expect(
+      service.writeSubtitle(
+        { path: 'bad2.srt', create: true, document: srtDocument([srtEvent(0, 1000, 'a\n\nb')]) },
+        'en',
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_DOCUMENT', details: { field: 'events[0].text' } })
+    await expect(fs.stat(path.join(dir, 'bad.srt'))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(fs.stat(path.join(dir, 'bad2.srt'))).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('preserves UTF-16LE CRLF SRT files and renumbers following cues after insertion', async () => {
+    const original = [
+      '1',
+      '00:00:00.500  -->  00:00:01.000',
+      'One',
+      '',
+      '2',
+      '00:00:02,000  -->  00:00:03,000',
+      'Two',
+      '',
+      '3',
+      '00:00:04,000  -->  00:00:05,000',
+      'Three',
+    ]
+    const file = path.join(dir, 'utf16.srt')
+    await fs.writeFile(
+      file,
+      encodeText(joinLines(original, 'crlf'), {
+        encoding: 'utf-16le',
+        hasBom: true,
+        lineEnding: 'crlf',
+      }),
+    )
+    const loaded = await service.readSubtitle({ path: 'utf16.srt' }, 'en')
+    expect(loaded.document.source).toMatchObject({
+      format: 'srt',
+      encoding: 'utf-16le',
+      hasBom: true,
+      lineEnding: 'crlf',
+    })
+    expect(loaded.document.warnings).toEqual([])
+
+    const result = await service.writeSubtitle(
+      {
+        path: 'utf16.srt',
+        expectedRevision: loaded.document.source.revision,
+        document: srtDocument([
+          srtEvent(500, 1000, 'One'),
+          srtEvent(1500, 1800, 'Inserted\nLine'),
+          srtEvent(2000, 3000, 'Two'),
+          srtEvent(4000, 5000, 'Three'),
+        ]),
+      },
+      'en',
+    )
+    expect(result).toMatchObject({
+      path: 'utf16.srt',
+      created: false,
+      noop: false,
+      warnings: [],
+    })
+    expect(result.diff).toMatchObject({
+      eventsAdded: 1,
+      eventsModified: 0,
+      eventsRemoved: 0,
+      linesAdded: 6,
+      linesRemoved: 2,
+    })
+
+    const bytes = await fs.readFile(file)
+    expect(bytes.subarray(0, 2).toString('hex')).toBe('fffe')
+    const body = bytes.subarray(2).toString('utf16le')
+    expect(body).toBe(
+      joinLines(
+        [
+          '1',
+          '00:00:00.500  -->  00:00:01.000',
+          'One',
+          '',
+          '2',
+          '00:00:01,500 --> 00:00:01,800',
+          'Inserted',
+          'Line',
+          '',
+          '3',
+          '00:00:02,000  -->  00:00:03,000',
+          'Two',
+          '',
+          '4',
+          '00:00:04,000  -->  00:00:05,000',
+          'Three',
+        ],
+        'crlf',
+      ),
+    )
+    expect(body.replace(/\r\n/g, '')).not.toContain('\n')
+    expect(sha256Revision(bytes)).toBe(result.revision)
+
+    const reread = await service.readSubtitle({ path: 'utf16.srt' }, 'en')
+    expect(reread.document.events.map((event) => event.text)).toEqual([
+      'One',
+      'Inserted\nLine',
+      'Two',
+      'Three',
+    ])
+  })
+
+  it('keeps missing BOM on SRT updates and reports ENCODING_NO_BOM', async () => {
+    const file = path.join(dir, 'plain.srt')
+    await fs.writeFile(file, ['1', '00:00:01,000 --> 00:00:02,000', 'Hello'].join('\n'), 'utf8')
+    const loaded = await service.readSubtitle({ path: 'plain.srt' }, 'en')
+    expect(loaded.document.warnings.map((warning) => warning.code)).toEqual(['ENCODING_NO_BOM'])
+
+    const result = await service.writeSubtitle(
+      {
+        path: 'plain.srt',
+        expectedRevision: loaded.document.source.revision,
+        document: srtDocument([srtEvent(1000, 2000, 'Changed')]),
+      },
+      'zh-Hans-CN',
+    )
+    expect(result).toMatchObject({ created: false, noop: false })
+    expect(result.warnings.map((warning) => warning.code)).toEqual(['ENCODING_NO_BOM'])
+    expect(result.warnings[0]?.message.length).toBeGreaterThan(0)
+
+    const bytes = await fs.readFile(file)
+    expect(bytes.subarray(0, 3)).not.toEqual(Buffer.from([0xef, 0xbb, 0xbf]))
+    expect(bytes.toString('utf8')).toBe(
+      ['1', '00:00:01,000 --> 00:00:02,000', 'Changed'].join('\n'),
+    )
+  })
+})

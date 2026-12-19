@@ -77,7 +77,7 @@ describe('CLI parsing', () => {
     })
     expect(parseCliArgs(['-h'])).toMatchObject({ kind: 'help', lang: 'en', format: 'text' })
     expect(parseCliArgs(['--version'])).toEqual({ kind: 'version' })
-    expect(versionLine()).toBe('0.3.0')
+    expect(versionLine()).toBe('0.4.0')
   })
 
   it('rejects invalid options and values', () => {

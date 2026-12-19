@@ -6,11 +6,11 @@
 
 ## 主要特性
 
-- **ASS 支持**：23 字段样式、10 字段事件、旧版 `Marked` / `Effects` / `Actor` 格式别名、字体/图形附件、未知段以及详细警告。
+- **ASS 与 SRT 支持**：统一 `SubtitleDocument` 模型；ASS 支持 23 字段样式、10 字段事件、旧版 `Marked` / `Effects` / `Actor` 格式别名、字体/图形附件与未知段；SRT cue 映射为 dialogue 事件，写入时序号按最终顺序 `1..N` 连续重排，并共用警告机制。
 - **编码保留**：识别带或不带 BOM 的 UTF-8 / UTF-16，对无 BOM 文件给出 `ENCODING_NO_BOM` 警告；覆写时保持原编码、BOM 与换行符。
 - **安全写入**：基于 `expectedRevision`（原始字节 SHA-256）的全量文档写入、最小行级改写、可选 `.bak` 备份、只读模式与工作区路径沙箱。
 - **结构化查询**：JSON AST 过滤（`and` / `or` / `not` 与谓词）、线性时间 `matches` 正则引擎（无回溯）、字段投影、排序与分页，不接受 SQL 文本。
-- **预览渲染**：在无头 Chrome/Chromium 中通过 [`jassub`](https://github.com/ThaUnknown/jassub) 渲染 ASS 画面，支持 `full`、`background`（none / color / image / video）与 `subtitles` 三档模式，输出支持 `inline` 内联或签名 URL 的 `file` 交付。
+- **预览渲染**：在无头 Chrome/Chromium 中通过 [`jassub`](https://github.com/ThaUnknown/jassub) 渲染 ASS 与 SRT 画面（SRT 在内存中转换为临时 ASS 脚本），支持 `full`、`background`（none / color / image / video）与 `subtitles` 三档模式，输出支持 `inline` 内联或签名 URL 的 `file` 交付。
 - **脚本沙箱**：`run_script` 在隔离子进程中执行单个 JavaScript 函数表达式，提供受限 `ctx` 以及超时、内存、调用次数与输入输出大小限制。
 - **内置帮助与多语言**：MCP `help` 工具、`GET /help` 与 CLI `help` 命令均可用，支持 `en`、`zh-Hans-CN`、`zh-Hant-TW`、`ja`、`ko`、`fr`、`de`、`es`、`pt`、`ru`。
 
@@ -93,8 +93,8 @@ subtitle-edit-mcp --version
 | 工具 | 用途 |
 | --- | --- |
 | `help` | 按主题获取帮助：`overview`、`workflow`、`tools`、`tool:<name>`、`options`、`option:<name>`、`query`、`render`、`script`、`encoding`、`errors`、`i18n`、`concepts` |
-| `list_subtitles` | 列出工作区内的 `.ass` 文件 |
-| `read_subtitle` | 解析文件为结构化文档（样式、事件、附件、未知段、警告、revision） |
+| `list_subtitles` | 列出工作区内的 `.ass` 与 `.srt` 文件 |
+| `read_subtitle` | 解析 ASS 或 SRT 文件为结构化文档（样式、事件、附件、未知段、警告、revision） |
 | `query_events` | 通过 JSON AST 过滤、投影、排序并分页事件 |
 | `render_preview` | 在 `timestampMs` 处用 `jassub` 渲染画面（`full` / `background` / `subtitles`） |
 | `write_subtitle` | 基于 `expectedRevision` 全量写入并使用最小行级差异；`create: true` 创建 UTF-8 BOM + LF 新文件 |

@@ -1,6 +1,8 @@
 import type { LineEnding, TextEncoding } from '../encoding.ts'
 import type { RawWarning, Warning } from '../errors.ts'
 
+export type SubtitleFormat = 'ass' | 'srt'
+
 export const STYLE_FORMAT_FIELDS = [
   'Name',
   'Fontname',
@@ -64,7 +66,7 @@ export interface UnknownSection {
 
 export interface SourceInfo {
   path: string
-  format: 'ass'
+  format: SubtitleFormat
   encoding: TextEncoding
   hasBom: boolean
   lineEnding: LineEnding
@@ -118,7 +120,7 @@ export interface SubtitleEvent {
 export interface SubtitleDocument {
   schemaVersion: 1
   source: SourceInfo
-  formats: FormatInfo
+  formats: FormatInfo | null
   scriptInfo: string[]
   styles: SubtitleStyle[]
   events: SubtitleEvent[]
@@ -211,6 +213,7 @@ export interface ParsedSection {
 }
 
 export interface ParsedAssFile {
+  format: 'ass'
   lines: string[]
   decoding: {
     encoding: TextEncoding

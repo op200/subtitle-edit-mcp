@@ -400,6 +400,7 @@ export function parseAssText(text: string, decoded: DecodedText, meta: ParseMeta
   }
 
   const parsed: ParsedAssFile = {
+    format: 'ass',
     lines,
     decoding: {
       encoding: decoded.encoding,

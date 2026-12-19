@@ -2,6 +2,7 @@ import type { Stats } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import type { SubtitleFormat } from './ass/types.ts'
 import { AppError } from './errors.ts'
 import { toPosixPath } from './json.ts'
 
@@ -36,7 +37,7 @@ export interface FileTarget extends ResolvedTarget {
 
 export interface SubtitleFileInfo {
   path: string
-  format: 'ass'
+  format: SubtitleFormat
   sizeBytes: number
   modifiedAt: string
 }
@@ -97,11 +98,24 @@ function checkSyntax(input: unknown): string {
   return normalized
 }
 
+export function detectSubtitleFormat(filePath: string): SubtitleFormat | null {
+  const lower = filePath.toLowerCase()
+  if (lower.endsWith('.ass')) return 'ass'
+  if (lower.endsWith('.srt')) return 'srt'
+  return null
+}
+
+export function requireSubtitleFormat(filePath: string): SubtitleFormat {
+  const format = detectSubtitleFormat(filePath)
+  if (!format) {
+    throw new AppError('UNSUPPORTED_FORMAT', { extension: path.extname(filePath) })
+  }
+  return format
+}
+
 function checkExtension(relative: string, required: boolean): void {
   if (!required) return
-  if (!relative.toLowerCase().endsWith('.ass')) {
-    throw new AppError('UNSUPPORTED_FORMAT', { extension: path.extname(relative) })
-  }
+  requireSubtitleFormat(relative)
 }
 
 export class RootSandbox {
@@ -172,10 +186,10 @@ export class RootSandbox {
 
   async resolveExistingFile(
     input: unknown,
-    options: { requireAss?: boolean } = {},
+    options: { requireSubtitle?: boolean } = {},
   ): Promise<ExistingTarget> {
     const target = this.resolveSyntax(input)
-    checkExtension(target.relative, options.requireAss ?? false)
+    checkExtension(target.relative, options.requireSubtitle ?? false)
     let real: string | null
     try {
       real = await fs.realpath(target.absolute)
@@ -244,7 +258,7 @@ export class RootSandbox {
     return { ...target, exists: false }
   }
 
-  async listAssFiles(directory: unknown, recursive: boolean): Promise<ListFilesResult> {
+  async listSubtitleFiles(directory: unknown, recursive: boolean): Promise<ListFilesResult> {
     const dirTarget = await this.resolveExistingDirectory(directory)
     const files: SubtitleFileInfo[] = []
     const visited = new Set<string>()
@@ -279,10 +293,11 @@ export class RootSandbox {
           continue
         }
         if (!stat.isFile()) continue
-        if (!entry.name.toLowerCase().endsWith('.ass')) continue
+        const format = detectSubtitleFormat(entry.name)
+        if (!format) continue
         files.push({
           path: childRelative,
-          format: 'ass',
+          format,
           sizeBytes: stat.size,
           modifiedAt: stat.mtime.toISOString(),
         })

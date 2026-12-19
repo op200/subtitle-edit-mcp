@@ -42,6 +42,7 @@ export const zhHantTW: Record<MessageKey, string> = {
   'warn.ENCODING_NO_BOM': '檔案沒有位元組順序標記，按 UTF-8 解碼',
   'warn.SKIPPED_STYLE_LINE': '略過無效的樣式行',
   'warn.SKIPPED_EVENT_LINE': '略過無效的事件行',
+  'warn.SKIPPED_SRT_BLOCK': '略過無效的 SRT 字幕區塊',
   'warn.LEGACY_FORMAT_ALIAS': '事件 Format 使用了舊欄位別名',
   'warn.DUPLICATE_STYLE': '樣式名稱重複',
   'warn.UNKNOWN_STYLE': '事件引用了未定義的樣式',
@@ -63,13 +64,13 @@ export const zhHantTW: Record<MessageKey, string> = {
   'tool.help.desc':
     '查詢內建說明，了解工具、參數、CLI 選項、查詢語法、渲染與沙箱用法。任何地方不清楚時請優先呼叫本工具。',
   'tool.list_subtitles.desc':
-    '列出根目錄下的 ASS 字幕檔案。如果不清楚參數，請呼叫 help，topic 為 "tool:list_subtitles"。',
+    '列出根目錄下的 ASS 與 SRT 字幕檔案。如果不清楚參數，請呼叫 help，topic 為 "tool:list_subtitles"。',
   'tool.read_subtitle.desc':
-    '讀取並解析完整的 ASS 字幕文件及其 revision。如果不清楚回傳結構，請呼叫 help，topic 為 "tool:read_subtitle"。',
+    '讀取並解析完整的 ASS 或 SRT 字幕文件及其 revision。如果不清楚回傳結構，請呼叫 help，topic 為 "tool:read_subtitle"。',
   'tool.query_events.desc':
     '使用結構化 JSON AST 查詢字幕事件，支援關鍵字、欄位篩選、時間範圍與邏輯運算子。如果不清楚欄位或運算子，請呼叫 help，topic 為 "query"。',
   'tool.render_preview.desc':
-    '依時間戳渲染 ASS 字幕預覽截圖，可疊加純色、圖片或影片背景，支援 full、background、subtitles 三種模式。如果不清楚參數或圖片傳遞方式，請呼叫 help，topic 為 "render"。',
+    '依時間戳渲染 ASS 或 SRT 字幕預覽截圖，可疊加純色、圖片或影片背景，支援 full、background、subtitles 三種模式。如果不清楚參數或圖片傳遞方式，請呼叫 help，topic 為 "render"。',
   'tool.write_subtitle.desc':
     '使用 expectedRevision 並行控制與最小行改寫，將完整字幕文件寫回磁碟。如果不清楚欄位或寫入語意，請呼叫 help，topic 為 "tool:write_subtitle"。',
   'tool.run_script.desc':
@@ -88,7 +89,8 @@ export const zhHantTW: Record<MessageKey, string> = {
   'param.select': '要投影的欄位（至少一項）；path 永遠包含。',
   'param.where': '查詢條件 JSON AST；省略時符合所有事件。',
   'param.orderBy': '排序方式，最多 3 項；預設追加 path asc、sourceLine asc。',
-  'param.document': '要寫入的完整字幕文件（schemaVersion 1，包含 scriptInfo、styles 與 events）。',
+  'param.document':
+    '要寫入的完整字幕文件（schemaVersion 1，包含 scriptInfo、styles 與 events；SRT 僅使用 events[].type、startMs、endMs 與 text）。',
   'param.expectedRevision': '讀取檔案時取得的 revision；更新時必填。',
   'param.create': '設為 true 建立新檔案；檔案已存在或父目錄不存在時失敗。',
   'param.timestampMs': '渲染時間戳，單位毫秒；用於選擇作用中事件與定位影片背景影格。',
@@ -156,14 +158,14 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.hint':
     '如果對任何工具、參數、欄位、查詢運算子、渲染選項、沙箱 API 或錯誤不清楚，請先呼叫 help 工具。CLI：subtitle-edit-mcp help；HTTP：GET /help。',
   'help.overview.intro':
-    'subtitle-edit-mcp 透過無狀態 HTTP MCP（協定 2026-07-28）讀取、查詢、渲染並寫入本機 ASS 字幕檔案。',
+    'subtitle-edit-mcp 透過無狀態 HTTP MCP（協定 2026-07-28）讀取、查詢、渲染並寫入本機 ASS 與 SRT 字幕檔案。',
   'help.overview.commandsHeading': '命令',
   'help.overview.toolsHeading': '工具',
   'help.overview.optionsHeading': 'CLI 選項',
   'help.overview.topicsHeading': '說明主題',
   'help.overview.endpointHeading': '端點',
   'help.workflow.steps':
-    '1. 有任何不清楚的地方：先呼叫 help。\n2. 用 list_subtitles 探索根目錄下的 .ass 檔案。\n3. 用 read_subtitle 取得完整文件及其 source.revision。\n4. 選用：用 query_events 做定向查詢，或用 run_script 做自訂處理。\n5. 選用：用 render_preview 依時間戳截圖（背景可以是純色、圖片或影片）。\n6. 修改文件（全量文件語意；省略的事件與樣式會被刪除）。\n7. 攜帶 expectedRevision 呼叫 write_subtitle；遇到 REVISION_CONFLICT 時重新讀取並重試。',
+    '1. 有任何不清楚的地方：先呼叫 help。\n2. 用 list_subtitles 探索根目錄下的 .ass 與 .srt 檔案。\n3. 用 read_subtitle 取得完整文件及其 source.revision。\n4. 選用：用 query_events 做定向查詢，或用 run_script 做自訂處理。\n5. 選用：用 render_preview 依時間戳截圖（背景可以是純色、圖片或影片）。\n6. 修改文件（全量文件語意；省略的事件與樣式會被刪除）。\n7. 攜帶 expectedRevision 呼叫 write_subtitle；遇到 REVISION_CONFLICT 時重新讀取並重試。',
   'help.query.intro':
     'query_events 只接受 JSON AST；SQL 文字與動態求值會被拒絕。根節點可以是述詞，也可以是使用 op 為 "and"、"or" 或 "not" 的邏輯節點。',
   'help.query.fieldsHeading': '欄位',
@@ -213,14 +215,14 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.i18n.scope':
     '本地化內容：說明文字、CLI 訊息、工具與參數描述、instructions、文字摘要、警告與錯誤訊息。不翻譯：工具名稱、參數與欄位名稱、CLI 選項名稱、錯誤碼與警告碼、列舉值、查詢欄位與運算子、協定方法名稱以及 details 的鍵名。',
   'help.concepts.body':
-    '文件包含 scriptInfo 原始行、23 個欄位的 styles、10 個欄位的 events、唯讀的 attachments 與 unknownSections，以及 warnings。source.revision 是原始檔案位元組的 sha256。寫入採用全量文件語意並攜帶 expectedRevision：未變化的行保留原始位元組，變化的行依原 Format 順序重新序列化，新增實體追加到對應段落，附件、未知段與被略過的行永不修改。',
+    '文件包含 scriptInfo 原始行、23 個欄位的 styles、10 個欄位的 events、唯讀的 attachments 與 unknownSections，以及 warnings。SRT 文件的 formats 為 null，scriptInfo、styles、attachments 與 unknownSections 恆為空，事件固定為 dialogue 且 layer 為 0、style/name/effect 為空、邊距為 0、多行文字以換行符連接。source.revision 是原始檔案位元組的 sha256。寫入採用全量文件語意並攜帶 expectedRevision：ASS 未變化的行保留原始位元組，變化的行依原 Format 順序重新序列化，新增實體追加到對應段落，附件、未知段與被略過的行永不修改；SRT 未變化的 cue 保留原始時間軸行與文字行，序號始終按最終順序從 1 連續重排。',
   'help.options.intro':
     '用法：subtitle-edit-mcp [serve] --root <dir> [options]；subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]；subtitle-edit-mcp --help；subtitle-edit-mcp --version。',
   'help.tools.intro': '使用 help(topic: "tool:<name>") 查看完整的參數、回傳、錯誤與範例文件。',
 
   // 指令與摘要
   instructions:
-    '本服務讀寫本機 ASS 字幕檔案，並可依時間戳渲染預覽截圖。如果對任何工具、參數、欄位、查詢語法、渲染選項、沙箱 API 或錯誤處理不清楚，請先呼叫 help 工具；CLI：subtitle-edit-mcp help；HTTP：GET /help。語言：預設回應語言為 en。請推斷使用者對話語言，並在每次工具呼叫中把它對應的 BCP 47 標籤作為 lang 參數傳入（例如繁體中文傳 zh-Hant-TW），以便說明、摘要、警告與錯誤和對話語言一致。編輯流程：list_subtitles -> read_subtitle 取得 revision -> 修改文件 -> 攜帶 expectedRevision 呼叫 write_subtitle。寫入採用全量文件語意：省略的事件與樣式會被刪除。預覽流程：render_preview，傳 path、timestampMs、viewport，以及可選的圖片或影片背景。',
+    '本服務讀寫本機 ASS 與 SRT 字幕檔案，並可依時間戳渲染預覽截圖。如果對任何工具、參數、欄位、查詢語法、渲染選項、沙箱 API 或錯誤處理不清楚，請先呼叫 help 工具；CLI：subtitle-edit-mcp help；HTTP：GET /help。語言：預設回應語言為 en。請推斷使用者對話語言，並在每次工具呼叫中把它對應的 BCP 47 標籤作為 lang 參數傳入（例如繁體中文傳 zh-Hant-TW），以便說明、摘要、警告與錯誤和對話語言一致。編輯流程：list_subtitles -> read_subtitle 取得 revision -> 修改文件 -> 攜帶 expectedRevision 呼叫 write_subtitle。寫入採用全量文件語意：省略的事件與樣式會被刪除。預覽流程：render_preview，傳 path、timestampMs、viewport，以及可選的圖片或影片背景。',
   'summary.help': '{topic} 的說明（{lang}）',
   'summary.list': '找到 {count} 個字幕檔案',
   'summary.read': '已讀取 {path}：{events} 個事件，revision {revision}',
@@ -283,19 +285,20 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.field.path': '相對根目錄的檔案路徑。',
   'help.field.id': '事件 id，在目前 revision 內唯一。',
   'help.field.type': '事件類型：dialogue 或 comment。',
-  'help.field.layer': '事件圖層。',
+  'help.field.layer': '事件圖層；SRT 恆為 0。',
   'help.field.startMs': '開始時間（毫秒）。',
   'help.field.endMs': '結束時間（毫秒）。',
   'help.field.durationMs': '衍生時長（毫秒，endMs - startMs）。',
-  'help.field.style': '樣式名稱。',
-  'help.field.name': 'ASS Name 欄位（說話者或角色）。',
-  'help.field.marginL': '左邊距。',
-  'help.field.marginR': '右邊距。',
-  'help.field.marginV': '垂直邊距。',
-  'help.field.effect': '特效文字。',
-  'help.field.text': '原始 ASS 文字，包含覆蓋標籤。',
-  'help.field.plainText': '移除覆蓋標籤後的純文字。',
-  'help.field.sourceLine': '事件在原檔案中的起始行號。',
+  'help.field.style': '樣式名稱；SRT 恆為空字串。',
+  'help.field.name': 'ASS Name 欄位（說話者或角色）；SRT 恆為空字串。',
+  'help.field.marginL': '左邊距；SRT 恆為 0。',
+  'help.field.marginR': '右邊距；SRT 恆為 0。',
+  'help.field.marginV': '垂直邊距；SRT 恆為 0。',
+  'help.field.effect': '特效文字；SRT 恆為空字串。',
+  'help.field.text': 'ASS 原始文字，包含覆蓋標籤；SRT 為 cue 原始文字，多行以換行符連接。',
+  'help.field.plainText':
+    '移除標籤後的純文字：ASS 移除覆蓋標籤；SRT 同時移除 <...> 與 {...} 標籤。',
+  'help.field.sourceLine': '事件在原檔案中的起始行號；SRT 為 cue 起始行（有序號行時為序號行）。',
   'help.field.typeValues': 'dialogue | comment',
   'help.field.int': '整數',
   'help.field.string': '字串',

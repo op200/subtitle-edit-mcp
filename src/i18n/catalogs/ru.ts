@@ -42,6 +42,7 @@ export const ru: Record<MessageKey, string> = {
   'warn.ENCODING_NO_BOM': 'В файле нет метки порядка байтов; используется декодирование UTF-8',
   'warn.SKIPPED_STYLE_LINE': 'Пропущена недопустимая строка стиля',
   'warn.SKIPPED_EVENT_LINE': 'Пропущена недопустимая строка события',
+  'warn.SKIPPED_SRT_BLOCK': 'Пропущен недопустимый блок субтитров SRT',
   'warn.LEGACY_FORMAT_ALIAS': 'В формате событий используются устаревшие псевдонимы полей',
   'warn.DUPLICATE_STYLE': 'Повторяющееся имя стиля',
   'warn.UNKNOWN_STYLE': 'Событие ссылается на неопределённый стиль',
@@ -64,13 +65,13 @@ export const ru: Record<MessageKey, string> = {
   'tool.help.desc':
     'Возвращает встроенную справку по инструментам, аргументам, опциям CLI, синтаксису запросов, рендерингу и песочнице. При любых сомнениях сначала вызывайте этот инструмент.',
   'tool.list_subtitles.desc':
-    'Перечисляет файлы субтитров ASS в корневом каталоге. Если аргументы неясны, вызовите help с topic "tool:list_subtitles".',
+    'Перечисляет файлы субтитров ASS и SRT в корневом каталоге. Если аргументы неясны, вызовите help с topic "tool:list_subtitles".',
   'tool.read_subtitle.desc':
-    'Читает и разбирает полный документ ASS вместе с revision. Если структура ответа неясна, вызовите help с topic "tool:read_subtitle".',
+    'Читает и разбирает полный документ ASS или SRT вместе с revision. Если структура ответа неясна, вызовите help с topic "tool:read_subtitle".',
   'tool.query_events.desc':
     'Запрашивает события субтитров через структурированный JSON AST: ключевые слова, фильтры по полям, временные диапазоны и логические операторы. Если поля или операторы неясны, вызовите help с topic "query".',
   'tool.render_preview.desc':
-    'Рендерит снимок предпросмотра ASS на указанной метке времени с фоном-цветом, изображением или видео в режимах full, background и subtitles. Если аргументы или доставка изображения неясны, вызовите help с topic "render".',
+    'Рендерит снимок предпросмотра ASS или SRT на указанной метке времени с фоном-цветом, изображением или видео в режимах full, background и subtitles. Если аргументы или доставка изображения неясны, вызовите help с topic "render".',
   'tool.write_subtitle.desc':
     'Записывает полный документ на диск с контролем конкурентности expectedRevision и минимальным изменением строк. Если поля или семантика записи неясны, вызовите help с topic "tool:write_subtitle".',
   'tool.run_script.desc':
@@ -91,7 +92,8 @@ export const ru: Record<MessageKey, string> = {
   'param.where': 'JSON AST условия; если не указан, подходят все события.',
   'param.orderBy':
     'Сортировка, не более 3 пунктов; по умолчанию добавляются path asc и sourceLine asc.',
-  'param.document': 'Полный документ для записи (schemaVersion 1, с scriptInfo, styles и events).',
+  'param.document':
+    'Полный документ для записи (schemaVersion 1, с scriptInfo, styles и events; в SRT используются только events[].type, startMs, endMs и text).',
   'param.expectedRevision': 'revision, полученная при чтении файла; обязательна при обновлении.',
   'param.create':
     'true создаёт новый файл; завершается ошибкой, если файл уже существует или отсутствует родительский каталог.',
@@ -181,14 +183,14 @@ export const ru: Record<MessageKey, string> = {
   'help.hint':
     'Если что-то неясно по инструменту, аргументу, полю, оператору запроса, опции рендеринга, API песочницы или ошибке, сначала вызовите инструмент help. CLI: subtitle-edit-mcp help; HTTP: GET /help.',
   'help.overview.intro':
-    'subtitle-edit-mcp читает, запрашивает, рендерит и записывает локальные файлы субтитров ASS через HTTP MCP без сохранения состояния (протокол 2026-07-28).',
+    'subtitle-edit-mcp читает, запрашивает, рендерит и записывает локальные файлы субтитров ASS и SRT через HTTP MCP без сохранения состояния (протокол 2026-07-28).',
   'help.overview.commandsHeading': 'Команды',
   'help.overview.toolsHeading': 'Инструменты',
   'help.overview.optionsHeading': 'Опции CLI',
   'help.overview.topicsHeading': 'Темы справки',
   'help.overview.endpointHeading': 'Конечные точки',
   'help.workflow.steps':
-    '1. При любых сомнениях сначала вызовите help.\n2. С помощью list_subtitles найдите файлы .ass в корне.\n3. С помощью read_subtitle получите полный документ и source.revision.\n4. При необходимости используйте query_events для точечных запросов или run_script для собственной обработки.\n5. При необходимости используйте render_preview для снимка на метке времени (фон: цвет, изображение или видео).\n6. Измените документ (семантика полного документа: опущенные события и стили удаляются).\n7. Вызовите write_subtitle с expectedRevision; при REVISION_CONFLICT перечитайте файл и повторите.',
+    '1. При любых сомнениях сначала вызовите help.\n2. С помощью list_subtitles найдите файлы .ass и .srt в корне.\n3. С помощью read_subtitle получите полный документ и source.revision.\n4. При необходимости используйте query_events для точечных запросов или run_script для собственной обработки.\n5. При необходимости используйте render_preview для снимка на метке времени (фон: цвет, изображение или видео).\n6. Измените документ (семантика полного документа: опущенные события и стили удаляются).\n7. Вызовите write_subtitle с expectedRevision; при REVISION_CONFLICT перечитайте файл и повторите.',
   'help.query.intro':
     'query_events принимает только JSON AST; SQL-текст и динамическое вычисление отклоняются. Корень — это предикат или логический узел с op "and", "or" или "not".',
   'help.query.fieldsHeading': 'Поля',
@@ -239,7 +241,7 @@ export const ru: Record<MessageKey, string> = {
   'help.i18n.scope':
     'Локализуются: справка, сообщения CLI, описания инструментов и аргументов, instructions, сводки, предупреждения и сообщения об ошибках. Не переводятся: имена инструментов, аргументов и полей, опции CLI, коды ошибок и предупреждений, значения перечислений, поля и операторы запросов, методы протокола и ключи details.',
   'help.concepts.body':
-    'Документ содержит необработанные строки scriptInfo, styles из 23 полей, events из 10 полей, доступные только для чтения attachments и unknownSections, а также warnings. source.revision — это sha256 исходных байтов файла. Запись следует семантике полного документа с expectedRevision: неизменённые строки сохраняют исходные байты, изменённые строки сериализуются заново в порядке Format, новые сущности добавляются в свой раздел; attachments, unknownSections и пропущенные строки никогда не изменяются.',
+    'Документ содержит необработанные строки scriptInfo, styles из 23 полей, events из 10 полей, доступные только для чтения attachments и unknownSections, а также warnings. В SRT-документах formats равно null, scriptInfo, styles, attachments и unknownSections всегда пусты, события всегда dialogue с layer 0, пустыми style/name/effect, нулевыми полями и многострочным текстом через переводы строк. source.revision — это sha256 исходных байтов файла. Запись следует семантике полного документа с expectedRevision: в ASS неизменённые строки сохраняют исходные байты, изменённые строки сериализуются заново в порядке Format, новые сущности добавляются в свой раздел; attachments, unknownSections и пропущенные строки никогда не изменяются; в SRT неизменённые cue сохраняют исходные строки времени и текста, а нумерация всегда пересчитывается от 1 до N в итоговом порядке.',
   'help.options.intro':
     'Использование: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
   'help.tools.intro':
@@ -247,7 +249,7 @@ export const ru: Record<MessageKey, string> = {
 
   // Инструкции и сводки
   instructions:
-    'Этот сервер читает и записывает локальные файлы субтитров ASS, а также рендерит снимки предпросмотра на заданной метке времени. Если что-то неясно по инструментам, аргументам, полям, синтаксису запросов, опциям рендеринга, API песочницы или обработке ошибок, сначала вызовите инструмент help; CLI: subtitle-edit-mcp help; HTTP: GET /help. Язык: язык ответов по умолчанию — en. Определите язык диалога пользователя и передавайте его тег BCP 47 в аргументе lang при каждом вызове инструмента (например, ru), чтобы справка, сводки, предупреждения и ошибки совпадали с языком диалога. Сценарий редактирования: list_subtitles -> read_subtitle для получения revision -> изменение документа -> write_subtitle с expectedRevision. Запись использует семантику полного документа: опущенные события и стили удаляются. Сценарий предпросмотра: render_preview с path, timestampMs, viewport и при необходимости фоном-изображением или видео.',
+    'Этот сервер читает и записывает локальные файлы субтитров ASS и SRT, а также рендерит снимки предпросмотра на заданной метке времени. Если что-то неясно по инструментам, аргументам, полям, синтаксису запросов, опциям рендеринга, API песочницы или обработке ошибок, сначала вызовите инструмент help; CLI: subtitle-edit-mcp help; HTTP: GET /help. Язык: язык ответов по умолчанию — en. Определите язык диалога пользователя и передавайте его тег BCP 47 в аргументе lang при каждом вызове инструмента (например, ru), чтобы справка, сводки, предупреждения и ошибки совпадали с языком диалога. Сценарий редактирования: list_subtitles -> read_subtitle для получения revision -> изменение документа -> write_subtitle с expectedRevision. Запись использует семантику полного документа: опущенные события и стили удаляются. Сценарий предпросмотра: render_preview с path, timestampMs, viewport и при необходимости фоном-изображением или видео.',
   'summary.help': 'Справка по {topic} ({lang})',
   'summary.list': 'Найдено файлов субтитров: {count}',
   'summary.read': 'Прочитано {path}: событий {events}, revision {revision}',
@@ -311,19 +313,22 @@ export const ru: Record<MessageKey, string> = {
   'help.field.path': 'Относительный путь к файлу от корня.',
   'help.field.id': 'Уникальный id события в текущей revision.',
   'help.field.type': 'Тип события: dialogue или comment.',
-  'help.field.layer': 'Слой события.',
+  'help.field.layer': 'Слой события; в SRT всегда 0.',
   'help.field.startMs': 'Время начала в миллисекундах.',
   'help.field.endMs': 'Время окончания в миллисекундах.',
   'help.field.durationMs': 'Производная длительность в миллисекундах (endMs - startMs).',
-  'help.field.style': 'Имя стиля.',
-  'help.field.name': 'Поле Name в ASS (говорящий или персонаж).',
-  'help.field.marginL': 'Левое поле.',
-  'help.field.marginR': 'Правое поле.',
-  'help.field.marginV': 'Вертикальное поле.',
-  'help.field.effect': 'Текст эффекта.',
-  'help.field.text': 'Исходный текст ASS с тегами переопределения.',
-  'help.field.plainText': 'Простой текст без тегов переопределения.',
-  'help.field.sourceLine': 'Номер начальной строки события в исходном файле.',
+  'help.field.style': 'Имя стиля; в SRT пустая строка.',
+  'help.field.name': 'Поле Name в ASS (говорящий или персонаж); в SRT пустая строка.',
+  'help.field.marginL': 'Левое поле; в SRT всегда 0.',
+  'help.field.marginR': 'Правое поле; в SRT всегда 0.',
+  'help.field.marginV': 'Вертикальное поле; в SRT всегда 0.',
+  'help.field.effect': 'Текст эффекта; в SRT пустая строка.',
+  'help.field.text':
+    'Исходный текст ASS с тегами переопределения; в SRT — исходный текст cue с переводами строк.',
+  'help.field.plainText':
+    'Простой текст без тегов: ASS удаляет теги переопределения, SRT дополнительно удаляет <...> и {...}.',
+  'help.field.sourceLine':
+    'Номер начальной строки события в исходном файле; в SRT — начальная строка cue (строка номера, если есть).',
   'help.field.typeValues': 'dialogue | comment',
   'help.field.int': 'целое число',
   'help.field.string': 'строка',

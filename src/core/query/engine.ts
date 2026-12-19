@@ -1,5 +1,6 @@
 import { toPlainText } from '../ass/text.ts'
-import type { SubtitleEvent } from '../ass/types.ts'
+import type { SubtitleEvent, SubtitleFormat } from '../ass/types.ts'
+import { toSrtPlainText } from '../srt/text.ts'
 import type { OrderEntry, QueryField, ValidatedQuery, WhereNode } from './ast.ts'
 
 export type RowValue = string | number
@@ -8,6 +9,7 @@ export type QueryRow = Record<QueryField, RowValue>
 export interface QueryRowSource {
   path: string
   event: SubtitleEvent
+  format?: SubtitleFormat
 }
 
 export function buildRow(source: QueryRowSource): QueryRow {
@@ -27,7 +29,7 @@ export function buildRow(source: QueryRowSource): QueryRow {
     marginV: event.marginV,
     effect: event.effect,
     text: event.text,
-    plainText: toPlainText(event.text),
+    plainText: source.format === 'srt' ? toSrtPlainText(event.text) : toPlainText(event.text),
     sourceLine: event.sourceLine,
   }
 }

@@ -6,7 +6,12 @@ import path from 'node:path'
 import type { ServerConfig } from '../config.ts'
 import { parseAssText } from '../core/ass/parse.ts'
 import { applyDraftToParsed, buildCreatePlan, checkEventStyleUsage } from '../core/ass/serialize.ts'
-import type { ParsedAssFile, SubtitleDocument, WriteDiffSummary } from '../core/ass/types.ts'
+import type {
+  ParsedAssFile,
+  SubtitleDocument,
+  WriteDiffSummary,
+  WritePlan,
+} from '../core/ass/types.ts'
 import { validateDraft } from '../core/ass/validate.ts'
 import type { NormalizedDraft } from '../core/ass/validate.ts'
 import { detectAndDecode, encodeText, joinLines, NEW_FILE_ENCODING } from '../core/encoding.ts'
@@ -14,11 +19,16 @@ import { AppError, localizeWarnings } from '../core/errors.ts'
 import type { RawWarning, Warning } from '../core/errors.ts'
 import { hasOwn, isInteger, isPlainObject } from '../core/json.ts'
 import type { RootSandbox } from '../core/paths.ts'
+import { requireSubtitleFormat } from '../core/paths.ts'
 import type { ExistingTarget, SubtitleFileInfo } from '../core/paths.ts'
 import { MAX_SCAN_EVENTS, MAX_SCAN_FILES, validateQueryInput } from '../core/query/ast.ts'
 import type { QueryField } from '../core/query/ast.ts'
 import { buildRow, evaluateQuery } from '../core/query/engine.ts'
 import type { QueryRow, RowValue } from '../core/query/engine.ts'
+import { parseSrtText } from '../core/srt/parse.ts'
+import { applySrtDraft, buildSrtCreatePlan } from '../core/srt/serialize.ts'
+import type { ParsedSrtFile } from '../core/srt/types.ts'
+import { validateSrtDraft } from '../core/srt/validate.ts'
 import type { Locale } from '../i18n/locales.ts'
 
 export interface SubtitleFileInfoResult {
@@ -53,7 +63,7 @@ export interface LoadedSubtitle {
   buffer: Buffer
   revision: string
   text: string
-  parsed: ParsedAssFile
+  parsed: ParsedAssFile | ParsedSrtFile
   document: SubtitleDocument
   rawWarnings: RawWarning[]
 }
@@ -115,12 +125,17 @@ export class SubtitleService {
     }
     const revision = sha256Revision(buffer)
     const decoded = detectAndDecode(buffer)
-    const result = parseAssText(decoded.text, decoded, {
+    const format = requireSubtitleFormat(target.relative)
+    const meta = {
       path: target.relative,
       revision,
       sizeBytes: buffer.length,
       modifiedAt: target.stat.mtime.toISOString(),
-    })
+    }
+    const result =
+      format === 'srt'
+        ? parseSrtText(decoded.text, decoded, meta)
+        : parseAssText(decoded.text, decoded, meta)
     if (result.document.events.length > this.config.maxEvents) {
       throw new AppError('TOO_MANY_EVENTS', {
         count: result.document.events.length,
@@ -163,7 +178,7 @@ export class SubtitleService {
       }
       limit = input.limit
     }
-    const listed = await this.sandbox.listAssFiles(directory, recursive)
+    const listed = await this.sandbox.listSubtitleFiles(directory, recursive)
     return {
       files: listed.files.slice(0, limit),
       truncated: listed.files.length > limit,
@@ -176,7 +191,7 @@ export class SubtitleService {
     validateKeys(input, ['path', 'lang'])
     if (typeof input.path !== 'string')
       throw new AppError('INVALID_ARGUMENT', { field: 'path', reason: 'must be a string' })
-    const target = await this.sandbox.resolveExistingFile(input.path, { requireAss: true })
+    const target = await this.sandbox.resolveExistingFile(input.path, { requireSubtitle: true })
     const loaded = await this.loadSubtitle(target, locale)
     return { document: loaded.document }
   }
@@ -186,11 +201,13 @@ export class SubtitleService {
     let files: Array<{ path: string; target?: ExistingTarget }> = []
     let truncatedByFiles = false
     if (query.path !== undefined) {
-      const target = await this.sandbox.resolveExistingFile(query.path, { requireAss: true })
+      const target = await this.sandbox.resolveExistingFile(query.path, {
+        requireSubtitle: true,
+      })
       files = [{ path: target.relative, target }]
     } else {
       const directory = query.directory ?? '.'
-      const listed = await this.sandbox.listAssFiles(directory, query.recursive)
+      const listed = await this.sandbox.listSubtitleFiles(directory, query.recursive)
       truncatedByFiles = listed.files.length > MAX_SCAN_FILES
       files = listed.files.slice(0, MAX_SCAN_FILES).map((file) => ({ path: file.path }))
     }
@@ -208,25 +225,28 @@ export class SubtitleService {
       let target = file.target
       if (!target) {
         try {
-          target = await this.sandbox.resolveExistingFile(file.path, { requireAss: true })
+          target = await this.sandbox.resolveExistingFile(file.path, {
+            requireSubtitle: true,
+          })
         } catch {
           continue
         }
       }
       const loaded = await this.loadSubtitle(target, locale)
       filesScanned += 1
+      const format = loaded.document.source.format
       const events = loaded.document.events
       const remaining = MAX_SCAN_EVENTS - eventsScanned
       if (events.length > remaining) {
         truncated = true
         for (const event of events.slice(0, remaining)) {
-          allRows.push(buildRow({ path: file.path, event }))
+          allRows.push(buildRow({ path: file.path, event, format }))
         }
         eventsScanned = MAX_SCAN_EVENTS
         break
       }
       for (const event of events) {
-        allRows.push(buildRow({ path: file.path, event }))
+        allRows.push(buildRow({ path: file.path, event, format }))
       }
       eventsScanned += events.length
     }
@@ -263,17 +283,27 @@ export class SubtitleService {
       throw new AppError('READ_ONLY', {})
     }
     const target = await this.sandbox.resolveFileTarget(input.path)
+    const format = requireSubtitleFormat(target.relative)
     const expectedRevision = input.expectedRevision as string | undefined
 
     if (create) {
       if (target.exists) {
         throw new AppError('ALREADY_EXISTS', { path: target.relative })
       }
-      const draft = validateDraft(input.document, {
-        create: true,
-        maxEvents: this.config.maxEvents,
-      })
-      const plan = buildCreatePlan(draft)
+      let plan: WritePlan
+      if (format === 'srt') {
+        const draft = validateSrtDraft(input.document, {
+          create: true,
+          maxEvents: this.config.maxEvents,
+        })
+        plan = buildSrtCreatePlan(draft)
+      } else {
+        const draft = validateDraft(input.document, {
+          create: true,
+          maxEvents: this.config.maxEvents,
+        })
+        plan = buildCreatePlan(draft)
+      }
       const text = joinLines(plan.lines, NEW_FILE_ENCODING.lineEnding)
       const bytes = encodeText(text, NEW_FILE_ENCODING)
       const revision = await this.withLock(target.absolute, async () => {
@@ -330,27 +360,51 @@ export class SubtitleService {
         })
       }
       const decoded = detectAndDecode(currentBuffer)
-      const parsedResult = parseAssText(decoded.text, decoded, {
+      const meta = {
         path: target.relative,
         revision: currentRevision,
         sizeBytes: currentBuffer.length,
         modifiedAt: currentStat.mtime.toISOString(),
-      })
-      if (parsedResult.document.events.length > this.config.maxEvents) {
-        throw new AppError('TOO_MANY_EVENTS', {
-          count: parsedResult.document.events.length,
-          limit: this.config.maxEvents,
-        })
       }
-      const draft: NormalizedDraft = validateDraft(input.document, {
-        create: false,
-        maxEvents: this.config.maxEvents,
-      })
-      checkEventStyleUsage(
-        parsedResult.document.styles.map((style) => style.name),
-        draft,
-      )
-      const plan = applyDraftToParsed(parsedResult.parsed, draft)
+      let plan: WritePlan
+      let originalDecoding: {
+        encoding: 'utf-8' | 'utf-16le' | 'utf-16be'
+        hasBom: boolean
+        lineEnding: 'lf' | 'crlf' | 'cr'
+      }
+      if (format === 'srt') {
+        const parsedResult = parseSrtText(decoded.text, decoded, meta)
+        if (parsedResult.document.events.length > this.config.maxEvents) {
+          throw new AppError('TOO_MANY_EVENTS', {
+            count: parsedResult.document.events.length,
+            limit: this.config.maxEvents,
+          })
+        }
+        const draft = validateSrtDraft(input.document, {
+          create: false,
+          maxEvents: this.config.maxEvents,
+        })
+        plan = applySrtDraft(parsedResult.parsed, draft)
+        originalDecoding = parsedResult.parsed.decoding
+      } else {
+        const parsedResult = parseAssText(decoded.text, decoded, meta)
+        if (parsedResult.document.events.length > this.config.maxEvents) {
+          throw new AppError('TOO_MANY_EVENTS', {
+            count: parsedResult.document.events.length,
+            limit: this.config.maxEvents,
+          })
+        }
+        const draft: NormalizedDraft = validateDraft(input.document, {
+          create: false,
+          maxEvents: this.config.maxEvents,
+        })
+        checkEventStyleUsage(
+          parsedResult.document.styles.map((style) => style.name),
+          draft,
+        )
+        plan = applyDraftToParsed(parsedResult.parsed, draft)
+        originalDecoding = parsedResult.parsed.decoding
+      }
       const warnings = localizeWarnings(plan.warnings, locale)
       if (!plan.changed) {
         return {
@@ -362,7 +416,6 @@ export class SubtitleService {
           warnings,
         }
       }
-      const originalDecoding = parsedResult.parsed.decoding
       const text = joinLines(plan.lines, originalDecoding.lineEnding)
       const bytes = encodeText(text, {
         encoding: originalDecoding.encoding,

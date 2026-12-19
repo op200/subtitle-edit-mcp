@@ -85,8 +85,8 @@ describe('ASS parsing', () => {
     const { document, rawWarnings } = parse(sampleAss())
     expect(document.source.encoding).toBe('utf-8')
     expect(document.source.hasBom).toBe(true)
-    expect(document.formats.styles).toHaveLength(23)
-    expect(document.formats.events).toHaveLength(10)
+    expect(document.formats?.styles).toHaveLength(23)
+    expect(document.formats?.events).toHaveLength(10)
     expect(document.styles).toHaveLength(1)
     expect(document.styles[0]).toMatchObject({
       name: 'Default',

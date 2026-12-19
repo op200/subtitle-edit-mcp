@@ -911,7 +911,7 @@ export function buildOutputSchema(tool: ToolName): Record<string, unknown> {
             items: objectSchema(
               {
                 path: { type: 'string' },
-                format: { const: 'ass' },
+                format: { type: 'string', enum: ['ass', 'srt'] },
                 sizeBytes: { type: 'integer' },
                 modifiedAt: { type: 'string' },
               },
@@ -971,7 +971,7 @@ export function buildOutputSchema(tool: ToolName): Record<string, unknown> {
               source: objectSchema(
                 {
                   path: { type: 'string' },
-                  format: { const: 'ass' },
+                  format: { type: 'string', enum: ['ass', 'srt'] },
                   encoding: { type: 'string', enum: ['utf-8', 'utf-16le', 'utf-16be'] },
                   hasBom: { type: 'boolean' },
                   lineEnding: { type: 'string', enum: ['lf', 'crlf', 'cr'] },
@@ -990,19 +990,24 @@ export function buildOutputSchema(tool: ToolName): Record<string, unknown> {
                   'modifiedAt',
                 ],
               ),
-              formats: objectSchema(
-                {
-                  styles: {
-                    type: 'array',
-                    items: { type: 'string', enum: [...STYLE_FORMAT_FIELDS] },
-                  },
-                  events: {
-                    type: 'array',
-                    items: { type: 'string', enum: [...EVENT_FORMAT_FIELDS] },
-                  },
-                },
-                ['styles', 'events'],
-              ),
+              formats: {
+                anyOf: [
+                  objectSchema(
+                    {
+                      styles: {
+                        type: 'array',
+                        items: { type: 'string', enum: [...STYLE_FORMAT_FIELDS] },
+                      },
+                      events: {
+                        type: 'array',
+                        items: { type: 'string', enum: [...EVENT_FORMAT_FIELDS] },
+                      },
+                    },
+                    ['styles', 'events'],
+                  ),
+                  { type: 'null' },
+                ],
+              },
               scriptInfo: { type: 'array', items: { type: 'string' } },
               styles: {
                 type: 'array',

@@ -9,6 +9,7 @@ import type { RawWarning } from '../core/errors.ts'
 import type { Warning } from '../core/errors.ts'
 import { isFiniteNumber, isInteger, isPlainObject } from '../core/json.ts'
 import type { RootSandbox } from '../core/paths.ts'
+import { buildSrtAss } from '../core/srt/render.ts'
 import type { Locale } from '../i18n/locales.ts'
 import { t } from '../i18n/messages.ts'
 import type { ArtifactStore, ArtifactTicket } from '../render/artifacts.ts'
@@ -387,7 +388,9 @@ export class RenderService {
       return left
     }
 
-    const target = await this.sandbox.resolveExistingFile(normalized.path, { requireAss: true })
+    const target = await this.sandbox.resolveExistingFile(normalized.path, {
+      requireSubtitle: true,
+    })
     const rawWarnings: RawWarning[] = []
     let loaded: LoadedSubtitle | null = null
     let sourceRevision: string
@@ -413,8 +416,9 @@ export class RenderService {
     } else {
       loaded = await this.subtitles.loadSubtitle(target, locale)
       sourceRevision = loaded.revision
-      subContent = loaded.text
       const document = loaded.document
+      const isSrt = document.source.format === 'srt'
+      subContent = isSrt ? buildSrtAss(document, normalized.viewport) : loaded.text
       const active = document.events.filter(
         (event) =>
           event.type === 'dialogue' &&
@@ -423,32 +427,34 @@ export class RenderService {
       )
       activeEventIds = active.map((event) => event.id)
       if (active.length === 0) rawWarnings.push({ code: 'NO_ACTIVE_EVENTS' })
-      const availableFonts = new Set<string>(['liberation sans'])
-      for (const attachment of document.attachments) {
-        if (attachment.type === 'fonts') {
-          const attached = normalizeFontName(attachment.name).replace(
-            /\.(?:ttf|otf|ttc|woff2?)$/i,
-            '',
-          )
-          if (attached) availableFonts.add(attached)
+      if (!isSrt) {
+        const availableFonts = new Set<string>(['liberation sans'])
+        for (const attachment of document.attachments) {
+          if (attachment.type === 'fonts') {
+            const attached = normalizeFontName(attachment.name).replace(
+              /\.(?:ttf|otf|ttc|woff2?)$/i,
+              '',
+            )
+            if (attached) availableFonts.add(attached)
+          }
         }
-      }
-      const styleMap = new Map(document.styles.map((style) => [style.name, style]))
-      const missingFonts = new Set<string>()
-      for (const event of active) {
-        const style = styleMap.get(event.style)
-        if (!style) continue
-        const fontName = normalizeFontName(style.fontName)
-        if (!availableFonts.has(fontName) && !missingFonts.has(fontName)) {
-          missingFonts.add(fontName)
-          rawWarnings.push({ code: 'FONT_FALLBACK', params: { font: style.fontName } })
+        const styleMap = new Map(document.styles.map((style) => [style.name, style]))
+        const missingFonts = new Set<string>()
+        for (const event of active) {
+          const style = styleMap.get(event.style)
+          if (!style) continue
+          const fontName = normalizeFontName(style.fontName)
+          if (!availableFonts.has(fontName) && !missingFonts.has(fontName)) {
+            missingFonts.add(fontName)
+            rawWarnings.push({ code: 'FONT_FALLBACK', params: { font: style.fontName } })
+          }
         }
-      }
-      for (const attachment of document.attachments) {
-        if (attachment.type !== 'fonts') continue
-        const decoded = decodeUuencode(attachment.data)
-        if (decoded && decoded.length > 0) {
-          fontsPayload.push({ data: Buffer.from(decoded).toString('base64') })
+        for (const attachment of document.attachments) {
+          if (attachment.type !== 'fonts') continue
+          const decoded = decodeUuencode(attachment.data)
+          if (decoded && decoded.length > 0) {
+            fontsPayload.push({ data: Buffer.from(decoded).toString('base64') })
+          }
         }
       }
     }
@@ -471,7 +477,7 @@ export class RenderService {
           normalized.background.type === 'video'
         ) {
           const bgTarget = await this.sandbox.resolveExistingFile(normalized.background.path, {
-            requireAss: false,
+            requireSubtitle: false,
           })
           const ext = path.extname(bgTarget.relative).toLowerCase()
           const allowed =
@@ -606,7 +612,7 @@ export class RenderService {
         )
       }
       const buildResourceLink = (ticket: ArtifactTicket): RenderResourceLink => {
-        const base = path.basename(pathForMessages).replace(/\.ass$/i, '')
+        const base = path.basename(pathForMessages).replace(/\.(?:ass|srt)$/i, '')
         const extension = normalized.format === 'jpeg' ? 'jpg' : normalized.format
         return {
           uri: `${origin}${ticket.urlPath}`,

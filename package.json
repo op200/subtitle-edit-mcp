@@ -1,6 +1,6 @@
 {
   "name": "subtitle-edit-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Read, query, render and safely edit subtitle files via MCP over HTTP.",
   "keywords": [
     "aegisub",
@@ -24,9 +24,7 @@
     "subtitle-edit-mcp": "dist/main.js"
   },
   "files": [
-    "dist",
-    "docs/API.md",
-    "README.zh-Hans.md"
+    "dist"
   ],
   "type": "module",
   "main": "dist/main.js",

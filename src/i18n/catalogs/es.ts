@@ -42,6 +42,7 @@ export const es: Record<MessageKey, string> = {
   'warn.ENCODING_NO_BOM': 'El archivo no tiene marca de orden de bytes; se decodifica como UTF-8',
   'warn.SKIPPED_STYLE_LINE': 'Línea de estilo no válida omitida',
   'warn.SKIPPED_EVENT_LINE': 'Línea de evento no válida omitida',
+  'warn.SKIPPED_SRT_BLOCK': 'Bloque de subtítulo SRT no válido omitido',
   'warn.LEGACY_FORMAT_ALIAS': 'El formato de evento usa alias de campos antiguos',
   'warn.DUPLICATE_STYLE': 'Nombre de estilo duplicado',
   'warn.UNKNOWN_STYLE': 'Un evento hace referencia a un estilo no definido',
@@ -64,13 +65,13 @@ export const es: Record<MessageKey, string> = {
   'tool.help.desc':
     'Consulta la ayuda integrada sobre herramientas, argumentos, opciones CLI, sintaxis de consulta, renderizado y sandbox. Si algo no está claro, llama primero a esta herramienta.',
   'tool.list_subtitles.desc':
-    'Enumera los archivos de subtítulos ASS bajo la raíz. Si tienes dudas sobre los argumentos, llama a help con topic "tool:list_subtitles".',
+    'Enumera los archivos de subtítulos ASS y SRT bajo la raíz. Si tienes dudas sobre los argumentos, llama a help con topic "tool:list_subtitles".',
   'tool.read_subtitle.desc':
-    'Lee y analiza el documento ASS completo con su revision. Si tienes dudas sobre la estructura devuelta, llama a help con topic "tool:read_subtitle".',
+    'Lee y analiza el documento ASS o SRT completo con su revision. Si tienes dudas sobre la estructura devuelta, llama a help con topic "tool:read_subtitle".',
   'tool.query_events.desc':
     'Consulta eventos de subtítulos con un AST JSON estructurado: palabras clave, filtros de campos, rangos de tiempo y operadores lógicos. Si tienes dudas sobre campos u operadores, llama a help con topic "query".',
   'tool.render_preview.desc':
-    'Renderiza una captura de vista previa ASS en una marca de tiempo, con fondo de color, imagen o vídeo, en modos full, background y subtitles. Si tienes dudas sobre argumentos o entrega de imagen, llama a help con topic "render".',
+    'Renderiza una captura de vista previa ASS o SRT en una marca de tiempo, con fondo de color, imagen o vídeo, en modos full, background y subtitles. Si tienes dudas sobre argumentos o entrega de imagen, llama a help con topic "render".',
   'tool.write_subtitle.desc':
     'Escribe el documento completo en disco con control de concurrencia expectedRevision y reescritura mínima de líneas. Si tienes dudas sobre campos o semántica de escritura, llama a help con topic "tool:write_subtitle".',
   'tool.run_script.desc':
@@ -92,7 +93,7 @@ export const es: Record<MessageKey, string> = {
   'param.orderBy':
     'Ordenación, máximo 3 entradas; por defecto se añaden path asc y sourceLine asc.',
   'param.document':
-    'Documento completo a escribir (schemaVersion 1, con scriptInfo, styles y events).',
+    'Documento completo a escribir (schemaVersion 1, con scriptInfo, styles y events; en SRT solo se usan events[].type, startMs, endMs y text).',
   'param.expectedRevision': 'revision obtenida al leer el archivo; obligatoria para actualizar.',
   'param.create':
     'true crea un archivo nuevo; falla si ya existe o si el directorio superior no existe.',
@@ -184,14 +185,14 @@ export const es: Record<MessageKey, string> = {
   'help.hint':
     'Si tienes dudas sobre una herramienta, argumento, campo, operador de consulta, opción de renderizado, API sandbox o error, llama primero a la herramienta help. CLI: subtitle-edit-mcp help; HTTP: GET /help.',
   'help.overview.intro':
-    'subtitle-edit-mcp lee, consulta, renderiza y escribe archivos de subtítulos ASS locales mediante MCP HTTP sin estado (protocolo 2026-07-28).',
+    'subtitle-edit-mcp lee, consulta, renderiza y escribe archivos de subtítulos ASS y SRT locales mediante MCP HTTP sin estado (protocolo 2026-07-28).',
   'help.overview.commandsHeading': 'Comandos',
   'help.overview.toolsHeading': 'Herramientas',
   'help.overview.optionsHeading': 'Opciones CLI',
   'help.overview.topicsHeading': 'Temas de ayuda',
   'help.overview.endpointHeading': 'Puntos de acceso',
   'help.workflow.steps':
-    '1. Ante cualquier duda, llama primero a help.\n2. Usa list_subtitles para encontrar archivos .ass bajo la raíz.\n3. Usa read_subtitle para obtener el documento completo y source.revision.\n4. Opcional: query_events para consultas dirigidas o run_script para procesamiento personalizado.\n5. Opcional: render_preview para capturar una marca de tiempo con fondo de color, imagen o vídeo.\n6. Edita el documento (semántica de documento completo; los eventos y estilos omitidos se eliminan).\n7. Llama a write_subtitle con expectedRevision; ante REVISION_CONFLICT, vuelve a leer y reintenta.',
+    '1. Ante cualquier duda, llama primero a help.\n2. Usa list_subtitles para encontrar archivos .ass y .srt bajo la raíz.\n3. Usa read_subtitle para obtener el documento completo y source.revision.\n4. Opcional: query_events para consultas dirigidas o run_script para procesamiento personalizado.\n5. Opcional: render_preview para capturar una marca de tiempo con fondo de color, imagen o vídeo.\n6. Edita el documento (semántica de documento completo; los eventos y estilos omitidos se eliminan).\n7. Llama a write_subtitle con expectedRevision; ante REVISION_CONFLICT, vuelve a leer y reintenta.',
   'help.query.intro':
     'query_events solo acepta AST JSON; el texto SQL y la evaluación dinámica se rechazan. La raíz es un predicado o un nodo lógico con op "and", "or" o "not".',
   'help.query.fieldsHeading': 'Campos',
@@ -242,7 +243,7 @@ export const es: Record<MessageKey, string> = {
   'help.i18n.scope':
     'Se localiza: ayuda, mensajes CLI, descripciones de herramientas y argumentos, instructions, resúmenes, advertencias y mensajes de error. No se traduce: nombres de herramientas, argumentos, campos, opciones CLI, códigos de error y advertencia, valores de enumeración, campos y operadores de consulta, métodos del protocolo ni claves de details.',
   'help.concepts.body':
-    'El documento contiene las líneas sin procesar de scriptInfo, styles de 23 campos, events de 10 campos, attachments y unknownSections de solo lectura, y warnings. source.revision es el sha256 de los bytes originales. La escritura sigue la semántica de documento completo con expectedRevision: las líneas sin cambios conservan sus bytes originales, las modificadas se reserializan en su orden Format y las entidades nuevas se añaden a su sección; attachments, unknownSections y líneas omitidas nunca se modifican.',
+    'El documento contiene las líneas sin procesar de scriptInfo, styles de 23 campos, events de 10 campos, attachments y unknownSections de solo lectura, y warnings. En documentos SRT, formats es null, scriptInfo, styles, attachments y unknownSections siempre están vacíos, los eventos son siempre dialogue con layer 0, style/name/effect vacíos, márgenes 0 y textos multilínea unidos con saltos de línea. source.revision es el sha256 de los bytes originales. La escritura sigue la semántica de documento completo con expectedRevision: en ASS, las líneas sin cambios conservan sus bytes originales, las modificadas se reserializan en su orden Format y las entidades nuevas se añaden a su sección; attachments, unknownSections y líneas omitidas nunca se modifican; en SRT, los cues sin cambios conservan sus líneas de tiempo y texto originales y la numeración siempre se renumera de 1 a N en el orden final.',
   'help.options.intro':
     'Uso: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
   'help.tools.intro':
@@ -250,7 +251,7 @@ export const es: Record<MessageKey, string> = {
 
   // Instrucciones y resúmenes
   instructions:
-    'Este servidor lee y escribe archivos de subtítulos ASS locales y renderiza vistas previas en una marca de tiempo. Si tienes dudas sobre herramientas, argumentos, campos, sintaxis de consulta, opciones de renderizado, API sandbox o errores, llama primero a la herramienta help; CLI: subtitle-edit-mcp help; HTTP: GET /help. Idioma: el idioma de respuesta predeterminado es en. Deduce el idioma de conversación del usuario y pasa su etiqueta BCP 47 como argumento lang en cada llamada a herramienta (por ejemplo es) para que la ayuda, los resúmenes, las advertencias y los errores coincidan. Flujo de edición: list_subtitles -> read_subtitle para obtener revision -> editar documento -> write_subtitle con expectedRevision. La escritura es de documento completo: los eventos y estilos omitidos se eliminan. Flujo de vista previa: render_preview con path, timestampMs, viewport y, opcionalmente, fondo de imagen o vídeo.',
+    'Este servidor lee y escribe archivos de subtítulos ASS y SRT locales y renderiza vistas previas en una marca de tiempo. Si tienes dudas sobre herramientas, argumentos, campos, sintaxis de consulta, opciones de renderizado, API sandbox o errores, llama primero a la herramienta help; CLI: subtitle-edit-mcp help; HTTP: GET /help. Idioma: el idioma de respuesta predeterminado es en. Deduce el idioma de conversación del usuario y pasa su etiqueta BCP 47 como argumento lang en cada llamada a herramienta (por ejemplo es) para que la ayuda, los resúmenes, las advertencias y los errores coincidan. Flujo de edición: list_subtitles -> read_subtitle para obtener revision -> editar documento -> write_subtitle con expectedRevision. La escritura es de documento completo: los eventos y estilos omitidos se eliminan. Flujo de vista previa: render_preview con path, timestampMs, viewport y, opcionalmente, fondo de imagen o vídeo.',
   'summary.help': 'Ayuda sobre {topic} ({lang})',
   'summary.list': 'Se encontraron {count} archivo(s) de subtítulos',
   'summary.read': '{path} leído: {events} evento(s), revision {revision}',
@@ -314,19 +315,22 @@ export const es: Record<MessageKey, string> = {
   'help.field.path': 'Ruta relativa del archivo desde la raíz.',
   'help.field.id': 'Id de evento único en la revision actual.',
   'help.field.type': 'Tipo de evento: dialogue o comment.',
-  'help.field.layer': 'Capa del evento.',
+  'help.field.layer': 'Capa del evento; siempre 0 en SRT.',
   'help.field.startMs': 'Hora de inicio en milisegundos.',
   'help.field.endMs': 'Hora de fin en milisegundos.',
   'help.field.durationMs': 'Duración derivada en milisegundos (endMs - startMs).',
-  'help.field.style': 'Nombre del estilo.',
-  'help.field.name': 'Campo Name de ASS (interlocutor o personaje).',
-  'help.field.marginL': 'Margen izquierdo.',
-  'help.field.marginR': 'Margen derecho.',
-  'help.field.marginV': 'Margen vertical.',
-  'help.field.effect': 'Texto de efecto.',
-  'help.field.text': 'Texto ASS sin procesar, con etiquetas de anulación.',
-  'help.field.plainText': 'Texto plano tras eliminar las etiquetas de anulación.',
-  'help.field.sourceLine': 'Número de línea inicial del evento en el archivo original.',
+  'help.field.style': 'Nombre del estilo; cadena vacía en SRT.',
+  'help.field.name': 'Campo Name de ASS (interlocutor o personaje); cadena vacía en SRT.',
+  'help.field.marginL': 'Margen izquierdo; siempre 0 en SRT.',
+  'help.field.marginR': 'Margen derecho; siempre 0 en SRT.',
+  'help.field.marginV': 'Margen vertical; siempre 0 en SRT.',
+  'help.field.effect': 'Texto de efecto; cadena vacía en SRT.',
+  'help.field.text':
+    'Texto ASS sin procesar con etiquetas de anulación; en SRT, texto original del cue con saltos de línea.',
+  'help.field.plainText':
+    'Texto plano sin etiquetas: ASS elimina las etiquetas de anulación; SRT también elimina <...> y {...}.',
+  'help.field.sourceLine':
+    'Número de línea inicial del evento en el archivo original; en SRT, línea inicial del cue (línea de índice si existe).',
   'help.field.typeValues': 'dialogue | comment',
   'help.field.int': 'entero',
   'help.field.string': 'cadena',
