@@ -1,0 +1,7 @@
+{
+  "ignorePatterns": ["*.toml", "*.md", "Aegisub", "dist", "node_modules", "test-results"],
+  "endOfLine": "lf",
+  "singleQuote": true,
+  "semi": false,
+  "sortImports": true,
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.op200/subtitle-edit-mcp",
+  "title": "Subtitle Edit MCP",
+  "description": "Read, query, render and safely edit subtitle files via MCP over HTTP.",
+  "repository": {
+    "url": "https://github.com/op200/subtitle-edit-mcp",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "subtitle-edit-mcp",
+      "version": "0.3.0",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://127.0.0.1:7801/mcp"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--root",
+          "description": "Directory that the server is allowed to read and write subtitle files under",
+          "format": "filepath",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--port",
+          "description": "TCP port for the HTTP MCP endpoint",
+          "format": "number",
+          "default": "7801"
+        }
+      ]
+    }
+  ]
+}
