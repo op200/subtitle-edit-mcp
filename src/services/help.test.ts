@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONFIG } from '../config.ts'
 import { AppError } from '../core/errors.ts'
 import { LOCALES } from '../i18n/locales.ts'
-import { CLI_OPTIONS, STATIC_TOPICS } from '../tools/metadata.ts'
+import { t } from '../i18n/messages.ts'
+import {
+  buildInputSchema,
+  buildOutputSchema,
+  CLI_OPTIONS,
+  serverInstructions,
+  STATIC_TOPICS,
+  TOOL_ORDER,
+  toolDescription,
+} from '../tools/metadata.ts'
 import { HelpService } from './help.ts'
 
 const service = new HelpService(DEFAULT_CONFIG)
@@ -30,6 +39,92 @@ function expectAppError(fn: () => unknown, code: string): AppError {
 }
 
 describe('HelpService', () => {
+  it.each(LOCALES)('keeps discovery, navigation and tool reference concise in %s', (lang) => {
+    const brief = service.getToolHelp({ lang }, lang)
+    expect(brief.topics).toBeUndefined()
+    for (const id of ['tools', 'tool:<name>', 'options', 'overview', 'examples']) {
+      expect(brief.content).toContain(id)
+    }
+    expect(JSON.stringify(brief).length).toBeLessThan(800)
+    expect(serverInstructions(lang, DEFAULT_CONFIG).length).toBeLessThan(450)
+    for (const name of TOOL_ORDER) {
+      expect(toolDescription(name, lang).length).toBeLessThan(130)
+      const reference = service.getHelp({ topic: 'tool:' + name }, lang)
+      expect(reference.content.length).toBeLessThan(1100)
+      expect(reference.content).toContain('section="input"')
+      expect(reference.content).toContain('"output"')
+      expect(reference.content).toContain('lang?')
+      expect(reference.content).not.toContain('additionalProperties')
+    }
+  })
+
+  it('uses the registered JSON schemas for explicit input, output and all sections', () => {
+    const config = { ...DEFAULT_CONFIG, renderMaxWidth: 321, renderMaxHeight: 234 }
+    const constrained = new HelpService(config)
+    for (const tool of TOOL_ORDER) {
+      const topic = 'tool:' + tool
+      const schemas = {
+        input: buildInputSchema(tool, 'zh-Hans-CN', config),
+        output: buildOutputSchema(tool),
+      }
+      const full = constrained.getHelp({ topic, section: 'all' }, 'zh-Hans-CN')
+      for (const [section, schema] of Object.entries(schemas)) {
+        const part = constrained.getHelp({ topic, section }, 'zh-Hans-CN')
+        expect(part.content).toContain(JSON.stringify(schema))
+        expect(full.content).toContain(JSON.stringify(schema))
+        expect(part.content).not.toContain('| --- |')
+      }
+    }
+  })
+
+  it('keeps both rendering examples within the configured viewport limits', () => {
+    const constrained = new HelpService({
+      ...DEFAULT_CONFIG,
+      renderMaxWidth: 64,
+      renderMaxHeight: 127,
+    })
+    for (const topic of ['render', 'tool:render_preview']) {
+      const help = constrained.getHelp({ topic, section: 'examples' }, 'en')
+      const example = JSON.parse(help.content.split('\n').at(-2)!) as Record<string, unknown>
+      expect(example.viewport).toEqual({ width: 64, height: 127 })
+    }
+  })
+
+  it.each(LOCALES)('only recommends available operations in %s', (lang) => {
+    const config = { ...DEFAULT_CONFIG, renderEnabled: false, scriptEnabled: false, readOnly: true }
+    const restricted = new HelpService(config)
+    const workflow = restricted.getHelp({ topic: 'workflow' }, lang)
+    for (const text of [serverInstructions(lang, config), JSON.stringify(workflow)]) {
+      expect(text).toContain(t(lang, 'error.READ_ONLY'))
+      expect(text).not.toMatch(/render_preview|run_script|write_subtitle/)
+    }
+    const index = restricted.getHelp({ topic: 'overview' }, lang)
+    expect(JSON.stringify(index)).not.toMatch(/render_preview|run_script/)
+    const tools = restricted.getHelp({ topic: 'tools' }, lang)
+    expect(tools.topics?.map(({ id }) => id)).toEqual(tools.related)
+    expect(JSON.stringify(tools)).not.toMatch(/render_preview|run_script/)
+    for (const topic of ['script', 'render']) {
+      const info = restricted.getHelp({ topic }, lang)
+      expect(info.summary).toBe(
+        t(lang, topic === 'script' ? 'error.SCRIPT_DISABLED' : 'error.RENDER_DISABLED'),
+      )
+      expect(info.content).not.toContain('```json')
+    }
+    const scriptConfig = {
+      ...config,
+      scriptEnabled: true,
+      scriptTimeoutMs: 1234,
+      scriptMemoryMb: 25,
+    }
+    const scriptHelp = new HelpService(scriptConfig).getHelp({ topic: 'script' }, lang)
+    expect(scriptHelp.content).not.toMatch(/renderPreview|writeSubtitle/)
+    expect(scriptHelp.content).toContain('queryEvents')
+    expect(scriptHelp.content).toContain('1234')
+    expect(scriptHelp.content).toContain('25')
+    expect(serverInstructions(lang, scriptConfig)).toContain('run_script')
+    expect(serverInstructions(lang, { ...config, renderEnabled: true })).toContain('render_preview')
+  })
+
   it('serves every static topic with title, summary and content', () => {
     for (const topic of STATIC_TOPICS) {
       const result = service.getHelp({ topic }, 'en')
@@ -50,7 +145,9 @@ describe('HelpService', () => {
     ])
     expect(overview.related.length).toBeGreaterThan(0)
     const tools = service.getHelp({ topic: 'tools' }, 'en')
-    expect(tools.topics?.length).toBe(topicIds.length)
+    expect(tools.topics).toEqual(overview.topics?.filter(({ id }) => id.startsWith('tool:')))
+    expect(service.getHelp({ topic: 'tools', section: 'summary' }, 'en').topics).toBeUndefined()
+    expect(tools.related).toEqual(ALL_TOOLS.map((tool) => `tool:${tool}`))
     // overview includes command usage with literal CLI syntax
     expect(overview.content).toContain('subtitle-edit-mcp')
   })
@@ -77,7 +174,7 @@ describe('HelpService', () => {
   })
 
   it('filters sections and localizes content', () => {
-    const full = service.getHelp({ topic: 'tool:query_events' }, 'en')
+    const full = service.getHelp({ topic: 'tool:query_events', section: 'all' }, 'en')
     const inputOnly = service.getHelp({ topic: 'tool:query_events', section: 'input' }, 'en')
     expect((full.content.match(/^## /gm) ?? []).length).toBe(5)
     expect((inputOnly.content.match(/^## /gm) ?? []).length).toBe(1)

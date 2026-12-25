@@ -62,32 +62,29 @@ export const ko: Record<MessageKey, string> = {
   'tool.run_script.title': '스크립트 실행',
 
   // 도구 설명
-  'tool.help.desc':
-    '도구, 인수, CLI 옵션, 쿼리 구문, 렌더링, 샌드박스 사용법에 대한 내장 도움말을 조회합니다. 확실하지 않은 부분이 있으면 먼저 이 도구를 호출하세요.',
-  'tool.list_subtitles.desc':
-    '루트 디렉터리의 ASS 및 SRT 자막 파일을 나열합니다. 인수가 확실하지 않으면 topic "tool:list_subtitles"로 help를 호출하세요.',
-  'tool.read_subtitle.desc':
-    'ASS 또는 SRT 자막 문서 전체와 revision을 읽고 구문 분석합니다. 반환 구조가 확실하지 않으면 topic "tool:read_subtitle"로 help를 호출하세요.',
-  'tool.query_events.desc':
-    '구조화된 JSON AST로 자막 이벤트를 쿼리합니다. 키워드, 필드 조건, 시간 범위, 논리 연산자를 지원합니다. 필드나 연산자가 확실하지 않으면 topic "query"로 help를 호출하세요.',
+  'tool.help.desc': '도구 사용법(tool:<name>), 쿼리 구문 또는 CLI 옵션을 확인합니다.',
+  'tool.list_subtitles.desc': '루트 디렉터리 아래의 ASS 및 SRT 자막 파일을 나열합니다.',
+  'tool.read_subtitle.desc': '전체 자막 문서와 버전 정보인 source.revision을 읽습니다.',
+  'tool.query_events.desc': '텍스트, 시간 등으로 자막 이벤트를 필터링하고 정렬합니다.',
   'tool.render_preview.desc':
-    '지정한 타임스탬프에서 ASS 또는 SRT 자막 미리 보기 이미지를 렌더링합니다. 단색, 이미지, 동영상 배경을 합성할 수 있으며 full, background, subtitles의 세 가지 모드를 지원합니다. 인수나 이미지 전달 방식이 확실하지 않으면 topic "render"로 help를 호출하세요.',
+    '지정한 시점의 화면을 렌더링합니다. 단색, 이미지 또는 동영상을 배경으로 쓸 수 있습니다.',
   'tool.write_subtitle.desc':
-    'expectedRevision 동시성 제어와 최소 줄 수정으로 전체 자막 문서를 디스크에 기록합니다. 필드나 쓰기 의미가 확실하지 않으면 topic "tool:write_subtitle"로 help를 호출하세요.',
+    '전체 문서를 씁니다. 갱신 시 expectedRevision이 필요하며 생략된 이벤트와 스타일은 삭제됩니다.',
   'tool.run_script.desc':
-    '격리된 샌드박스에서 단일 JavaScript 함수를 실행하고 제어된 ctx API로 사용자 지정 쿼리, 처리, 쓰기를 수행합니다. 샌드박스 API나 제한이 확실하지 않으면 topic "script"로 help를 호출하세요.',
+    '샌드박스에서 ctx API를 사용할 수 있는 JavaScript 함수 하나를 실행합니다.',
 
   // 인수
-  'param.lang':
-    '이번 호출의 BCP 47 언어 태그입니다. 사용자의 대화 언어를 전달하는 것을 권장합니다(예: ko).',
+  'param.lang': '대화 언어의 BCP 47 태그(예: ko).',
   'param.path': '루트 디렉터리 기준의 자막 경로(POSIX 스타일)입니다.',
   'param.directory': '루트 디렉터리 기준의 디렉터리 경로(POSIX 스타일)입니다.',
   'param.recursive': '하위 디렉터리를 재귀적으로 탐색할지 여부입니다.',
   'param.limit': '반환할 최대 결과 수입니다.',
   'param.offset': '반환을 시작할 행 오프셋입니다.',
   'param.includeTotal': '일치하는 행의 전체 개수를 반환할지 여부입니다.',
-  'param.topic': '도움말 주제입니다. 기본값은 overview입니다.',
-  'param.section': '반환할 도움말 섹션입니다. 기본값은 all입니다.',
+  'param.topic':
+    'tools, tool:<name>, query 또는 option:--<name>을 지정합니다. 전체 색인은 overview입니다.',
+  'param.section':
+    '전체 JSON 스키마는 input 또는 output, 호출 예시는 examples, 전체 내용은 all을 지정합니다.',
   'param.select': '투영할 필드(하나 이상)입니다. path는 항상 포함됩니다.',
   'param.where': '쿼리 조건 JSON AST입니다. 생략하면 모든 이벤트와 일치합니다.',
   'param.orderBy': '정렬 기준이며 최대 3개입니다. 기본으로 path asc, sourceLine asc가 추가됩니다.',
@@ -119,16 +116,17 @@ export const ko: Record<MessageKey, string> = {
     '수신 주소입니다. 기본값은 127.0.0.1이며 비루프백 주소는 --token이 필요합니다.',
   'option.--port.desc': '수신 포트입니다. 기본값은 7801입니다.',
   'option.--read-only.desc': '읽기, 목록, 쿼리, 렌더링만 허용하고 쓰기는 거부합니다.',
-  'option.--token.desc': '모든 HTTP 요청에 Authorization: Bearer <token> 헤더를 요구합니다.',
+  'option.--token.desc':
+    '/mcp 및 serve 모드의 /help 요청에 Authorization: Bearer <token> 헤더를 요구합니다.',
   'option.--backup.desc': '기존 파일을 덮어쓰기 전에 옆에 .bak 백업을 하나 만듭니다.',
   'option.--lang.desc': '기본 응답 언어입니다. 기본값은 en입니다.',
   'option.--max-events.desc': '자막 파일당 최대 이벤트 수입니다. 기본값은 20000입니다.',
   'option.--max-file-size.desc': '자막 파일의 최대 바이트 수입니다. 기본값은 67108864입니다.',
-  'option.--no-script.desc': 'run_script를 비활성화하고 tools/list에서 제거합니다.',
+  'option.--no-script.desc': '스크립트를 비활성화하고 도구를 숨깁니다.',
   'option.--script-timeout-ms.desc':
     '스크립트당 실제 시간 제한(밀리초)입니다. 기본값 2000, 최대 10000.',
   'option.--script-memory-mb.desc': '스크립트당 메모리 제한(MiB)입니다. 기본값 32, 최대 256.',
-  'option.--no-render.desc': 'render_preview를 비활성화하고 tools/list에서 제거합니다.',
+  'option.--no-render.desc': '미리보기 렌더링을 비활성화하고 도구를 숨깁니다.',
   'option.--render-max-width.desc': '미리 보기 최대 너비(픽셀)입니다. 기본값 1920, 최대 4096.',
   'option.--render-max-height.desc': '미리 보기 최대 높이(픽셀)입니다. 기본값 1080, 최대 4096.',
   'option.--render-inline-max-bytes.desc':
@@ -144,7 +142,7 @@ export const ko: Record<MessageKey, string> = {
   'help.topic.overview.title': '개요',
   'help.topic.overview.summary': '서비스 개요, 도구, CLI 옵션, 도움말 색인.',
   'help.topic.workflow.title': '워크플로',
-  'help.topic.workflow.summary': '읽기, 쿼리, 렌더링, 쓰기, 스크립트의 일반적인 흐름.',
+  'help.topic.workflow.summary': '활성화된 자막 도구 사용 절차입니다.',
   'help.topic.tools.title': '도구',
   'help.topic.tools.summary': '모든 MCP 도구와 설명 목록.',
   'help.topic.options.title': '옵션',
@@ -166,16 +164,16 @@ export const ko: Record<MessageKey, string> = {
 
   // 도움말 본문
   'help.hint':
-    '도구, 인수, 필드, 쿼리 연산자, 렌더링 옵션, 샌드박스 API, 오류에 대해 확실하지 않으면 먼저 help 도구를 호출하세요. CLI: subtitle-edit-mcp help, HTTP: GET /help.',
-  'help.overview.intro':
-    'subtitle-edit-mcp는 상태 없는 HTTP MCP(프로토콜 2026-07-28)로 로컬 ASS 및 SRT 자막 파일을 읽고, 쿼리하고, 렌더링하고, 씁니다.',
+    'help({"topic":"tools"})로 도구를 나열합니다. topic에 tool:<name>을 지정하면 개별 도구 설명, options는 CLI 옵션, overview는 전체 색인을 표시합니다. 예시만 보려면 section="examples"를 추가합니다.',
+  'help.overview.intro': '무상태 HTTP MCP {version}으로 로컬 ASS 및 SRT 자막에 접근합니다.',
   'help.overview.commandsHeading': '명령',
   'help.overview.toolsHeading': '도구',
-  'help.overview.optionsHeading': 'CLI 옵션',
   'help.overview.topicsHeading': '도움말 주제',
   'help.overview.endpointHeading': '엔드포인트',
   'help.workflow.steps':
-    '1. 확실하지 않은 부분이 있으면 먼저 help를 호출합니다.\n2. list_subtitles로 루트의 .ass 및 .srt 파일을 찾습니다.\n3. read_subtitle로 전체 문서와 source.revision을 가져옵니다.\n4. 필요하면 query_events로 좁히거나 run_script로 사용자 처리를 합니다.\n5. 필요하면 render_preview로 타임스탬프 스크린샷을 찍습니다(배경은 단색, 이미지, 동영상).\n6. 문서를 편집합니다(전체 문서 의미론이므로 생략한 이벤트와 스타일은 삭제됩니다).\n7. expectedRevision을 붙여 write_subtitle을 호출합니다. REVISION_CONFLICT가 나면 다시 읽고 재시도합니다.',
+    'list_subtitles로 파일을 찾고 query_events로 필터링하거나 read_subtitle로 전체 문서를 읽습니다.',
+  'help.workflow.write':
+    'write_subtitle에 전체 문서를 보내고 expectedRevision을 source.revision으로 설정합니다. 생략한 이벤트와 스타일은 삭제됩니다. REVISION_CONFLICT가 발생하면 다시 읽습니다.',
   'help.query.intro':
     'query_events는 JSON AST만 받습니다. SQL 텍스트와 동적 평가는 거부됩니다. 루트는 술어이거나 op가 "and", "or", "not"인 논리 노드입니다.',
   'help.query.fieldsHeading': '필드',
@@ -185,7 +183,6 @@ export const ko: Record<MessageKey, string> = {
   'help.query.limitsHeading': '제한',
   'help.query.limits':
     'and/or는 최대 32개 항목, 중첩 깊이는 최대 8, 노드 수는 최대 64, in/notIn은 최대 100개 값, 문자열 값은 최대 512자, orderBy는 최대 3개, limit은 1-500(기본 50)입니다. 크기 제한 위반은 QUERY_TOO_COMPLEX를 반환합니다. 스캔 한도는 1000개 파일과 20000개 이벤트입니다. truncated는 스캔 한도에 도달한 경우에만 true입니다.',
-  'help.query.exampleHeading': '예제',
   'help.render.modesHeading': '캡처 모드',
   'help.render.modes':
     'full(기본): 배경 또는 동영상 프레임 + 자막. background: 배경만, 자막 구문 분석 안 함. subtitles: 투명 캔버스에 자막만, 배경 금지, png와 webp만 지원.',
@@ -202,10 +199,10 @@ export const ko: Record<MessageKey, string> = {
     'run_script는 새 격리 하위 프로세스에서 단일 함수 식 (ctx, args) => result를 평가합니다. 파일 시스템, 네트워크, 프로세스, 모듈, 타이머에 접근할 수 없으며 eval, Function, WebAssembly도 사용할 수 없습니다.',
   'help.script.ctxHeading': 'ctx API',
   'help.script.ctx':
-    'ctx 메서드는 모두 비동기며 도구와 같은 입출력 스키마를 가집니다: help, listSubtitles, readSubtitle, queryEvents, renderPreview(delivery는 file로 강제), writeSubtitle. ctx.runScript는 없습니다. 호출마다 인수, 경로, revision, 읽기 전용 규칙을 다시 검증하며 결과는 JSON 깊은 복사로 전달됩니다.',
+    '비동기 ctx 메서드는 도구와 같은 스키마와 접근 규칙을 따릅니다. 사용 가능한 메서드는 {methods}입니다.',
   'help.script.limitsHeading': '제한과 오류',
   'help.script.limits':
-    '기본값: 시간 제한 2000ms(최대 10000), 메모리 32 MiB(최대 256), 코드 64 KiB, 인수와 출력 각 1 MiB, 호스트 호출 100회(최대 500). limits는 서버 제한을 조일 수만 있습니다. 잡히지 않은 비즈니스 오류는 code를 유지하며 그 외 실패는 SCRIPT_ERROR입니다.',
+    '한도는 {timeoutMs} ms, 메모리 {memoryMb} MiB, 코드 64 KiB, args와 출력 각각 1 MiB입니다. 호스트 호출은 기본 100회, 최대 500회입니다. 처리되지 않은 도구 오류는 원래 코드를 유지하고 그 외에는 SCRIPT_ERROR를 반환합니다.',
   'help.encoding.body':
     'BOM이 없는 파일은 항상 ENCODING_NO_BOM 경고를 내고 UTF-8로 디코딩됩니다. 디코딩에 실패하면 UNSUPPORTED_ENCODING이며 details.warnings에 ENCODING_NO_BOM이 포함됩니다. BOM이 있는 파일은 BOM에 따라 UTF-8, UTF-16LE, UTF-16BE를 사용합니다. 기존 파일을 덮어쓸 때 원래 인코딩, BOM 여부, 줄바꿈을 유지합니다. create: true로 새로 만드는 파일은 항상 UTF-8 with BOM과 LF입니다.',
   'help.errors.intro':
@@ -229,12 +226,11 @@ export const ko: Record<MessageKey, string> = {
   'help.options.intro':
     '사용법: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
   'help.tools.intro':
-    '인수, 결과, 오류, 예제의 전체 문서는 help(topic: "tool:<name>")로 확인하세요.',
+    '개별 도구의 경우 topic="tool:<name>" 및 section="examples", "input" 또는 "output"을 지정합니다.',
 
   // 지침 및 요약
   instructions:
-    '이 서버는 로컬 ASS 및 SRT 자막 파일을 읽고 쓰며 지정한 타임스탬프로 미리 보기 이미지를 렌더링합니다. 도구, 인수, 필드, 쿼리 구문, 렌더링 옵션, 샌드박스 API, 오류 처리에 대해 확실하지 않으면 먼저 help 도구를 호출하세요. CLI: subtitle-edit-mcp help, HTTP: GET /help. 언어: 기본 응답 언어는 en입니다. 사용자의 대화 언어를 추론하여 해당 BCP 47 태그를 매 도구 호출의 lang 인수로 전달하세요(예: 한국어는 ko). 그러면 도움말, 요약, 경고, 오류가 대화 언어와 일치합니다. 편집 흐름: list_subtitles -> read_subtitle로 revision 획득 -> 문서 편집 -> expectedRevision과 함께 write_subtitle 호출. 쓰기는 전체 문서 의미론이므로 생략한 이벤트와 스타일은 삭제됩니다. 미리 보기 흐름: render_preview에 path, timestampMs, viewport, 선택적으로 이미지 또는 동영상 배경을 전달합니다.',
-  'summary.help': '{topic} 도움말({lang})',
+    'help의 topic을 "tool:<name>" 또는 "query"로 지정합니다. lang에는 대화 언어를 설정합니다.',
   'summary.list': '자막 파일 {count}개를 찾았습니다',
   'summary.read': '{path}을(를) 읽었습니다: 이벤트 {events}개, revision {revision}',
   'summary.query': '{files}개 파일에서 {returned}행을 반환했습니다',
@@ -252,6 +248,8 @@ export const ko: Record<MessageKey, string> = {
   'cli.nonLoopbackRequiresToken': '비루프백 호스트에는 --token이 필요합니다',
   'cli.invalidOption': '{option}의 값이 올바르지 않습니다',
   'cli.serverStarted': 'subtitle-edit-mcp가 {url}에서 수신 중입니다',
+  'cli.relayPairing':
+    '터미널에서 aegisub-mcp로 시작하는 줄 전체를 복사하여 Aegisub Web의 MCP 사이드바에 붙여넣으세요.',
   'cli.usage': '사용법',
   'cli.commands': '명령',
   'cli.helpTopicMissing': '알 수 없는 도움말 주제: {topic}',
@@ -277,9 +275,7 @@ export const ko: Record<MessageKey, string> = {
   'help.heading.priority': '언어 우선순위',
   'help.heading.matching': '일치 규칙',
   'help.heading.scope': '현지화 범위',
-  'help.table.parameter': '인수',
   'help.table.type': '유형',
-  'help.table.required': '필수',
   'help.table.description': '설명',
   'help.table.option': '옵션',
   'help.table.code': '코드',
@@ -287,10 +283,9 @@ export const ko: Record<MessageKey, string> = {
   'help.table.default': '기본값',
   'help.table.field': '필드',
   'help.table.topic': '주제',
-  'help.value.yes': '예',
-  'help.value.no': '아니요',
   'help.value.none': '이 섹션에 추가 내용이 없습니다.',
-  'help.tool.invocation': '호출 방법: 아래 인수로 tools/call {name}을 실행합니다.',
+  'help.tool.schema':
+    '?는 선택 사항입니다. 전체 JSON 스키마는 section="input" 또는 "output"으로 확인합니다.',
 
   // 쿼리 필드 설명
   'help.field.path': '루트 기준 상대 파일 경로입니다.',
@@ -317,6 +312,4 @@ export const ko: Record<MessageKey, string> = {
   'help.field.string': '문자열',
   'help.query.exampleNote':
     '시간 범위 겹침: startMs < rangeEnd AND endMs > rangeStart. 완전 포함: startMs >= rangeStart AND endMs <= rangeEnd.',
-  'help.render.exampleHeading': '예제',
-  'help.script.exampleHeading': '예제',
 }

@@ -63,32 +63,28 @@ export const ja: Record<MessageKey, string> = {
   'tool.run_script.title': 'スクリプトを実行',
 
   // ツールの説明
-  'tool.help.desc':
-    'ツール、引数、CLI オプション、クエリ構文、レンダリング、サンドボックスの使い方について内蔵ヘルプを照会します。不明な点がある場合は最初にこのツールを呼び出してください。',
-  'tool.list_subtitles.desc':
-    'ルートディレクトリ配下の ASS および SRT 字幕ファイルを一覧表示します。引数が不明な場合は help を topic "tool:list_subtitles" で呼び出してください。',
-  'tool.read_subtitle.desc':
-    'ASS または SRT 字幕ドキュメント全体と revision を読み取って解析します。戻り値の形が不明な場合は help を topic "tool:read_subtitle" で呼び出してください。',
-  'tool.query_events.desc':
-    '構造化 JSON AST で字幕イベントを検索します。キーワード、フィールド条件、時間範囲、論理演算子に対応します。フィールドや演算子が不明な場合は help を topic "query" で呼び出してください。',
+  'tool.help.desc': 'ツールの使い方（tool:<name>）、検索構文、CLI オプションを調べます。',
+  'tool.list_subtitles.desc': 'ルート配下の ASS と SRT の字幕ファイルを一覧表示します。',
+  'tool.read_subtitle.desc': '字幕文書全体とそのバージョン source.revision を読み取ります。',
+  'tool.query_events.desc': 'テキスト、時刻などの項目で字幕イベントを絞り込み、並べ替えます。',
   'tool.render_preview.desc':
-    '指定したタイムスタンプで ASS または SRT 字幕のプレビュー画像をレンダリングします。単色・画像・動画の背景を重ねられ、full、background、subtitles の3モードに対応します。引数や画像の受け渡しが不明な場合は help を topic "render" で呼び出してください。',
+    '指定時刻の画像を生成します。背景には単色、画像、動画を使用できます。',
   'tool.write_subtitle.desc':
-    'expectedRevision による競合制御と最小限の行書き換えで、字幕ドキュメント全体をディスクに書き戻します。フィールドや書き込み仕様が不明な場合は help を topic "tool:write_subtitle" で呼び出してください。',
+    '文書全体を書き込みます。更新には expectedRevision が必要で、省略したイベントやスタイルは削除されます。',
   'tool.run_script.desc':
-    '隔離されたサンドボックスで 1 つの JavaScript 関数を実行し、制御された ctx API で独自の検索・処理・書き込みを行います。サンドボックス API や制限が不明な場合は help を topic "script" で呼び出してください。',
+    'サンドボックスで ctx API を利用できる JavaScript 関数を 1 つ実行します。',
 
   // 引数
-  'param.lang':
-    'この呼び出しの BCP 47 言語タグ。ユーザーの会話言語を渡すことを推奨します（例: ja）。',
+  'param.lang': '会話の言語を表す BCP 47 タグ（例 ja）。',
   'param.path': 'ルートディレクトリ内の字幕パス（POSIX 形式）。',
   'param.directory': 'ルートディレクトリ内のディレクトリパス（POSIX 形式）。',
   'param.recursive': 'サブディレクトリを再帰的に探索するかどうか。',
   'param.limit': '返す結果の最大件数。',
   'param.offset': '返す最初の行のオフセット。',
   'param.includeTotal': '一致した行の総数を返すかどうか。',
-  'param.topic': 'ヘルプトピック。既定値は overview。',
-  'param.section': '返すヘルプ内容のセクション。既定値は all。',
+  'param.topic':
+    'ツールは tools または tool:<name>、検索は query、オプションは option:--<name>、総索引は overview。',
+  'param.section': '完全な JSON Schema は input または output、呼び出し例は examples、全文は all。',
   'param.select': '投影するフィールド（1 項目以上）。path は常に含まれます。',
   'param.where': '検索条件の JSON AST。省略時はすべてのイベントに一致します。',
   'param.orderBy': '並び順。最大 3 件。既定では path asc、sourceLine asc が追加されます。',
@@ -122,16 +118,17 @@ export const ja: Record<MessageKey, string> = {
     'リッスンアドレス。既定値は 127.0.0.1。非ループバックには --token が必要です。',
   'option.--port.desc': 'リッスンポート。既定値は 7801。',
   'option.--read-only.desc': '読み取り・一覧・検索・レンダリングのみ許可し、書き込みを拒否します。',
-  'option.--token.desc': 'すべての HTTP リクエストに Authorization: Bearer <token> を要求します。',
+  'option.--token.desc':
+    '/mcp と serve モードの /help で Authorization: Bearer <token> を要求します。',
   'option.--backup.desc': '上書き前にファイルの隣に .bak バックアップを 1 つ作成します。',
   'option.--lang.desc': '既定のレスポンス言語。既定値は en。',
   'option.--max-events.desc': '1 字幕ファイルあたりの最大イベント数。既定値は 20000。',
   'option.--max-file-size.desc': '字幕ファイルの最大サイズ（バイト）。既定値は 67108864。',
-  'option.--no-script.desc': 'run_script を無効にし、tools/list から削除します。',
+  'option.--no-script.desc': 'スクリプトを無効にし、ツールを非表示にします。',
   'option.--script-timeout-ms.desc':
     '1 スクリプトあたりの実時間タイムアウト（ミリ秒）。既定値 2000、最大 10000。',
   'option.--script-memory-mb.desc': '1 スクリプトあたりのメモリ上限（MiB）。既定値 32、最大 256。',
-  'option.--no-render.desc': 'render_preview を無効にし、tools/list から削除します。',
+  'option.--no-render.desc': 'プレビュー生成を無効にし、ツールを非表示にします。',
   'option.--render-max-width.desc': 'プレビューの最大幅（ピクセル）。既定値 1920、最大 4096。',
   'option.--render-max-height.desc': 'プレビューの最大高さ（ピクセル）。既定値 1080、最大 4096。',
   'option.--render-inline-max-bytes.desc': 'インラインで返す画像の元バイト上限。既定値は 2000000。',
@@ -147,8 +144,7 @@ export const ja: Record<MessageKey, string> = {
   'help.topic.overview.title': '概要',
   'help.topic.overview.summary': 'サービス概要、ツール、CLI オプション、ヘルプ索引。',
   'help.topic.workflow.title': 'ワークフロー',
-  'help.topic.workflow.summary':
-    '読み取り、検索、レンダリング、書き込み、スクリプトの一般的な手順。',
+  'help.topic.workflow.summary': '有効な字幕ツールの操作手順。',
   'help.topic.tools.title': 'ツール',
   'help.topic.tools.summary': 'すべての MCP ツールと説明の一覧。',
   'help.topic.options.title': 'オプション',
@@ -170,16 +166,17 @@ export const ja: Record<MessageKey, string> = {
 
   // ヘルプ本文
   'help.hint':
-    'ツール、引数、フィールド、クエリ演算子、レンダリングオプション、サンドボックス API、エラーについて不明な点があれば、まず help ツールを呼び出してください。CLI: subtitle-edit-mcp help、HTTP: GET /help。',
+    'help({"topic":"tools"}) でツールを一覧表示します。topic に tool:<name> を指定すると個別の説明、options で CLI オプション、overview で総索引を表示します。呼び出し例には section="examples" を追加します。',
   'help.overview.intro':
-    'subtitle-edit-mcp はステートレス HTTP MCP（プロトコル 2026-07-28）でローカル ASS および SRT 字幕ファイルの読み取り、検索、レンダリング、書き込みを行います。',
+    'ステートレス HTTP MCP {version} でローカルの ASS と SRT 字幕にアクセスします。',
   'help.overview.commandsHeading': 'コマンド',
   'help.overview.toolsHeading': 'ツール',
-  'help.overview.optionsHeading': 'CLI オプション',
   'help.overview.topicsHeading': 'ヘルプトピック',
   'help.overview.endpointHeading': 'エンドポイント',
   'help.workflow.steps':
-    '1. 不明な点があれば最初に help を呼び出す。\n2. list_subtitles でルート配下の .ass と .srt ファイルを探す。\n3. read_subtitle でドキュメント全体と source.revision を取得する。\n4. 必要に応じて query_events で絞り込み、または run_script で独自処理を行う。\n5. 必要に応じて render_preview でタイムスタンプのスクリーンショットを撮る（背景は単色・画像・動画）。\n6. ドキュメントを編集する（全量書き込みのため、省略したイベントとスタイルは削除される）。\n7. expectedRevision を付けて write_subtitle を呼ぶ。REVISION_CONFLICT 時は再読み取りして再試行する。',
+    'list_subtitles でファイルを探し、query_events で絞り込むか read_subtitle で全文を読み取ります。',
+  'help.workflow.write':
+    'write_subtitle に文書全体を渡し、expectedRevision に source.revision を指定します。省略したイベントとスタイルは削除されます。REVISION_CONFLICT が発生したら再度読み取ります。',
   'help.query.intro':
     'query_events は JSON AST のみを受け付けます。SQL テキストや動的評価は拒否されます。ルートは述語、または op が "and"、"or"、"not" の論理ノードです。',
   'help.query.fieldsHeading': 'フィールド',
@@ -189,7 +186,6 @@ export const ja: Record<MessageKey, string> = {
   'help.query.limitsHeading': '制限',
   'help.query.limits':
     'and/or は最大 32 項目、入れ子の深さは最大 8、ノード総数は最大 64、in/notIn は最大 100 値、文字列値は最大 512 文字、orderBy は最大 3 項目、limit は 1〜500（既定 50）。サイズ制限違反は QUERY_TOO_COMPLEX を返します。スキャンは最大 1000 ファイル・20000 イベントです。truncated はスキャン上限に達した場合のみ true になります。',
-  'help.query.exampleHeading': '例',
   'help.render.modesHeading': 'キャプチャモード',
   'help.render.modes':
     'full（既定）: 背景または動画フレームと字幕。background: 背景のみで字幕は解析しない。subtitles: 透明キャンバスに字幕のみ。背景は指定不可で png と webp のみ。',
@@ -206,10 +202,10 @@ export const ja: Record<MessageKey, string> = {
     'run_script は新しい隔離子プロセスで単一の関数式 (ctx, args) => result を評価します。ファイルシステム、ネットワーク、プロセス、モジュール、タイマーにはアクセスできず、eval、Function、WebAssembly も利用できません。',
   'help.script.ctxHeading': 'ctx API',
   'help.script.ctx':
-    'ctx のすべてのメソッドは非同期で、ツールと同じ入出力スキーマを持ちます: help、listSubtitles、readSubtitle、queryEvents、renderPreview（delivery は file に強制）、writeSubtitle。ctx.runScript は提供されません。呼び出しごとに引数、パス、revision、読み取り専用ルールを再検証し、結果は JSON の深いコピーで渡されます。',
+    'ctx の非同期メソッドはツールと同じスキーマとアクセス制限を使用します。利用可能なメソッドは {methods} です。',
   'help.script.limitsHeading': '制限とエラー',
   'help.script.limits':
-    '既定値: タイムアウト 2000ms（最大 10000）、メモリ 32 MiB（最大 256）、コード 64 KiB、引数と出力は各 1 MiB、ホスト呼び出し 100 回（最大 500）。limits はサーバー制限を厳しくする方向にのみ指定できます。未捕捉の業務エラーは code を保持し、その他の失敗は SCRIPT_ERROR になります。',
+    '上限は {timeoutMs} ms、メモリ {memoryMb} MiB、コード 64 KiB、args と出力は各 1 MiB。ホスト呼び出しは既定 100 回、最大 500 回。未捕捉のツールエラーは元のコードを保持し、その他は SCRIPT_ERROR を返します。',
   'help.encoding.body':
     'BOM のないファイルはすべて ENCODING_NO_BOM 警告を出して UTF-8 としてデコードされます。デコードに失敗すると UNSUPPORTED_ENCODING になり、details.warnings には ENCODING_NO_BOM が含まれます。BOM 付きファイルは BOM に従って UTF-8、UTF-16LE、UTF-16BE を使います。既存ファイルを上書きする際は元のエンコーディング、BOM の有無、改行コードを保持します。create: true の新規ファイルは常に UTF-8 with BOM と LF です。',
   'help.errors.intro':
@@ -234,12 +230,11 @@ export const ja: Record<MessageKey, string> = {
   'help.options.intro':
     '使い方: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version。',
   'help.tools.intro':
-    '引数、結果、エラー、例の完全なドキュメントは help(topic: "tool:<name>") で確認できます。',
+    '個別の説明には topic="tool:<name>" と section="examples"、"input" または "output" を指定します。',
 
   // 指示と要約
   instructions:
-    'このサーバーはローカル ASS および SRT 字幕ファイルを読み書きし、指定したタイムスタンプでプレビュー画像をレンダリングします。ツール、引数、フィールド、クエリ構文、レンダリングオプション、サンドボックス API、エラー処理で不明な点があれば、最初に help ツールを呼び出してください。CLI: subtitle-edit-mcp help、HTTP: GET /help。言語: 既定のレスポンス言語は en です。ユーザーの会話言語を推測し、対応する BCP 47 タグを毎回のツール呼び出しの lang 引数として渡してください（例: 日本語なら ja）。そうすることでヘルプ、要約、警告、エラーが会話言語に一致します。編集手順: list_subtitles -> read_subtitle で revision を取得 -> ドキュメントを編集 -> expectedRevision を付けて write_subtitle。書き込みは全量ドキュメント方式で、省略したイベントとスタイルは削除されます。プレビュー手順: render_preview に path、timestampMs、viewport、必要なら画像または動画の背景を渡します。',
-  'summary.help': '{topic} のヘルプ（{lang}）',
+    'help で topic="tool:<name>" または "query" を指定します。lang には会話の言語を設定します。',
   'summary.list': '{count} 件の字幕ファイルが見つかりました',
   'summary.read': '{path} を読み取りました: {events} 件のイベント、revision {revision}',
   'summary.query': '{files} ファイルから {returned} 行を返しました',
@@ -259,6 +254,8 @@ export const ja: Record<MessageKey, string> = {
   'cli.nonLoopbackRequiresToken': '非ループバックのホストには --token が必要です',
   'cli.invalidOption': '{option} の値が無効です',
   'cli.serverStarted': 'subtitle-edit-mcp は {url} で待機しています',
+  'cli.relayPairing':
+    'ターミナルで aegisub-mcp から始まる行全体をコピーし、Aegisub Web の MCP サイドバーに貼り付けてください。',
   'cli.usage': '使い方',
   'cli.commands': 'コマンド',
   'cli.helpTopicMissing': '不明なヘルプトピック: {topic}',
@@ -284,9 +281,7 @@ export const ja: Record<MessageKey, string> = {
   'help.heading.priority': '言語の優先順位',
   'help.heading.matching': 'マッチング規則',
   'help.heading.scope': 'ローカライズ範囲',
-  'help.table.parameter': '引数',
   'help.table.type': '型',
-  'help.table.required': '必須',
   'help.table.description': '説明',
   'help.table.option': 'オプション',
   'help.table.code': 'コード',
@@ -294,10 +289,9 @@ export const ja: Record<MessageKey, string> = {
   'help.table.default': '既定値',
   'help.table.field': 'フィールド',
   'help.table.topic': 'トピック',
-  'help.value.yes': 'はい',
-  'help.value.no': 'いいえ',
   'help.value.none': 'このセクションに追加の情報はありません。',
-  'help.tool.invocation': '呼び出し方: 以下の引数で tools/call {name} を実行します。',
+  'help.tool.schema':
+    '? は省略可能です。完全な JSON Schema には section="input" または "output" を指定します。',
 
   // クエリフィールドの説明
   'help.field.path': 'ルートからの相対ファイルパス。',
@@ -324,6 +318,4 @@ export const ja: Record<MessageKey, string> = {
   'help.field.string': '文字列',
   'help.query.exampleNote':
     '時間区間の重なり: startMs < rangeEnd AND endMs > rangeStart。完全包含: startMs >= rangeStart AND endMs <= rangeEnd。',
-  'help.render.exampleHeading': '例',
-  'help.script.exampleHeading': '例',
 }

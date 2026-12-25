@@ -59,32 +59,26 @@ export const en = {
   'tool.run_script.title': 'Run script',
 
   // Tool descriptions
-  'tool.help.desc':
-    'Query built-in help for tools, parameters, CLI options, query syntax, rendering, and sandbox usage. Call this first whenever anything is unclear.',
-  'tool.list_subtitles.desc':
-    'List ASS and SRT subtitle files under the root directory. If unsure about parameters, call help with topic "tool:list_subtitles".',
-  'tool.read_subtitle.desc':
-    'Read and parse a complete ASS or SRT subtitle document with its revision. If unsure about the result shape, call help with topic "tool:read_subtitle".',
-  'tool.query_events.desc':
-    'Query subtitle events with a structured JSON AST for keywords, field filters, time ranges, and logical operators. If unsure about fields or operators, call help with topic "query".',
-  'tool.render_preview.desc':
-    'Render a preview screenshot of an ASS or SRT subtitle at a timestamp with an optional color, image, or video background in full, background, or subtitles-only mode. If unsure about parameters or delivery, call help with topic "render".',
+  'tool.help.desc': 'Get tool:<name> help, query syntax or CLI options.',
+  'tool.list_subtitles.desc': 'List ASS and SRT files under the root directory.',
+  'tool.read_subtitle.desc': 'Read a complete subtitle document and its source.revision.',
+  'tool.query_events.desc': 'Filter and sort subtitle events by text, time or other fields.',
+  'tool.render_preview.desc': 'Render one frame with optional color, image or video background.',
   'tool.write_subtitle.desc':
-    'Write a complete subtitle document back to disk using expectedRevision concurrency control and minimal line rewrites. If unsure about fields or write semantics, call help with topic "tool:write_subtitle".',
-  'tool.run_script.desc':
-    'Run one JavaScript function in an isolated sandbox with a controlled ctx API for custom querying, processing, and writing. If unsure about the sandbox API or limits, call help with topic "script".',
+    'Write the complete document. Updates require expectedRevision and delete omitted events and styles.',
+  'tool.run_script.desc': 'Run one sandboxed JavaScript function using the ctx API.',
 
   // Parameters
-  'param.lang':
-    'BCP 47 language tag for this call; recommended: pass the language of the user conversation, e.g. zh-Hans-CN.',
+  'param.lang': 'BCP 47 conversation language, e.g. en.',
   'param.path': 'Subtitle path inside the root directory (POSIX style).',
   'param.directory': 'Directory inside the root directory (POSIX style).',
   'param.recursive': 'Whether to traverse directories recursively.',
   'param.limit': 'Maximum number of results.',
   'param.offset': 'Offset of the first returned row.',
   'param.includeTotal': 'Whether to return the total number of matched rows.',
-  'param.topic': 'Help topic; defaults to overview.',
-  'param.section': 'Section of the help content to return; defaults to all.',
+  'param.topic': 'Use tools, tool:<name>, query, option:--<name> or overview for the full index.',
+  'param.section':
+    'Use input or output for a full JSON schema, examples for a sample call, all for full details.',
   'param.select': 'Fields to project (at least one); path is always included.',
   'param.where': 'Query condition JSON AST; matches all events when omitted.',
   'param.orderBy': 'Sort order, up to 3 entries; defaults to path asc, sourceLine asc.',
@@ -118,16 +112,17 @@ export const en = {
   'option.--port.desc': 'Listen port; defaults to 7801.',
   'option.--read-only.desc':
     'Allow only read, list, query, and render operations and reject writes.',
-  'option.--token.desc': 'Require Authorization: Bearer <token> on every HTTP request.',
+  'option.--token.desc':
+    'Require Authorization: Bearer <token> for /mcp and, in serve mode, /help.',
   'option.--backup.desc': 'Create a single .bak backup next to the file before overwriting it.',
   'option.--lang.desc': 'Default response language; defaults to en.',
   'option.--max-events.desc': 'Maximum number of events per subtitle file; defaults to 20000.',
   'option.--max-file-size.desc': 'Maximum subtitle file size in bytes; defaults to 67108864.',
-  'option.--no-script.desc': 'Disable run_script and remove it from tools/list.',
+  'option.--no-script.desc': 'Disable scripts and hide the script tool.',
   'option.--script-timeout-ms.desc':
     'Wall-clock timeout per script in milliseconds; defaults to 2000, maximum 10000.',
   'option.--script-memory-mb.desc': 'Memory limit per script in MiB; defaults to 32, maximum 256.',
-  'option.--no-render.desc': 'Disable render_preview and remove it from tools/list.',
+  'option.--no-render.desc': 'Disable preview rendering and hide its tool.',
   'option.--render-max-width.desc':
     'Maximum preview width in pixels; defaults to 1920, maximum 4096.',
   'option.--render-max-height.desc':
@@ -146,7 +141,7 @@ export const en = {
   'help.topic.overview.title': 'Overview',
   'help.topic.overview.summary': 'Service overview, tools, CLI options, and help index.',
   'help.topic.workflow.title': 'Workflow',
-  'help.topic.workflow.summary': 'Typical read, query, render, write, and script workflows.',
+  'help.topic.workflow.summary': 'How to use the enabled subtitle tools.',
   'help.topic.tools.title': 'Tools',
   'help.topic.tools.summary': 'List of all MCP tools with descriptions.',
   'help.topic.options.title': 'Options',
@@ -170,16 +165,16 @@ export const en = {
 
   // Help body fragments
   'help.hint':
-    'If any tool, parameter, field, query operator, render option, sandbox API, or error is unclear, call the help tool first. CLI: subtitle-edit-mcp help; HTTP: GET /help.',
-  'help.overview.intro':
-    'subtitle-edit-mcp reads, queries, renders, and writes local ASS and SRT subtitle files over stateless HTTP MCP (protocol 2026-07-28).',
+    'Use help({"topic":"tools"}) to list tools. Set topic to tool:<name> for one tool, options for CLI flags or overview for the full index. Add section="examples" for a sample call.',
+  'help.overview.intro': 'Local ASS/SRT files over stateless HTTP MCP {version}.',
   'help.overview.commandsHeading': 'Commands',
   'help.overview.toolsHeading': 'Tools',
-  'help.overview.optionsHeading': 'CLI options',
   'help.overview.topicsHeading': 'Help topics',
   'help.overview.endpointHeading': 'Endpoint',
   'help.workflow.steps':
-    '1. Unsure about anything: call help first.\n2. list_subtitles to discover .ass and .srt files under the root.\n3. read_subtitle to get the full document and its source.revision.\n4. Optional: query_events for targeted reads, or run_script for custom processing.\n5. Optional: render_preview for a screenshot at a timestamp (background can be color, image, or video).\n6. Modify the document (full document semantics; omitted events and styles are deleted).\n7. write_subtitle with expectedRevision; on REVISION_CONFLICT re-read and retry.',
+    'Find files with list_subtitles. Use query_events to filter or read_subtitle for the full document.',
+  'help.workflow.write':
+    'For write_subtitle, send the full document and set expectedRevision to source.revision. Omitted events and styles are deleted. Re-read on REVISION_CONFLICT.',
   'help.query.intro':
     'query_events accepts a JSON AST only; SQL text and dynamic evaluation are rejected. The root is a predicate or a logical node using op "and", "or", or "not".',
   'help.query.fieldsHeading': 'Fields',
@@ -189,7 +184,6 @@ export const en = {
   'help.query.limitsHeading': 'Limits',
   'help.query.limits':
     'and/or up to 32 items; depth up to 8; total nodes up to 64; in/notIn up to 100 values; string values up to 512 characters; orderBy up to 3 entries; limit 1-500 (default 50). Violations of size limits return QUERY_TOO_COMPLEX. Scanning is capped at 1000 files and 20000 events; truncated is true only when the scan cap is reached.',
-  'help.query.exampleHeading': 'Example',
   'help.render.modesHeading': 'Capture modes',
   'help.render.modes':
     'full (default): background or video frame plus subtitles. background: background only, no subtitle parsing. subtitles: subtitles only on a transparent canvas, no background allowed, only png or webp.',
@@ -206,10 +200,10 @@ export const en = {
     'run_script evaluates one function expression (ctx, args) => result in a fresh isolated child process without file system, network, process, module, or timer access. eval, Function, and WebAssembly are not available to the script.',
   'help.script.ctxHeading': 'ctx API',
   'help.script.ctx':
-    'All ctx methods are async and use the same input/output schemas as the tools: help, listSubtitles, readSubtitle, queryEvents, renderPreview (forced file delivery), writeSubtitle. ctx.runScript is not provided. Every call revalidates arguments, paths, revisions, and read-only rules; results are deep-copied JSON.',
+    'Async ctx methods follow the tool schemas and server access rules. Available methods include {methods}.',
   'help.script.limitsHeading': 'Limits and errors',
   'help.script.limits':
-    'Defaults: timeout 2000ms (max 10000), memory 32 MiB (max 256), code 64 KiB, args and output 1 MiB each, host calls 100 (max 500). Request limits may only tighten server limits. Uncaught business errors keep their code; other failures return SCRIPT_ERROR.',
+    'Up to {timeoutMs} ms, {memoryMb} MiB, 64 KiB of code, 1 MiB each for args and output. Host calls default to 100 (max 500). Uncaught tool errors keep their code. Other failures return SCRIPT_ERROR.',
   'help.encoding.body':
     'Any file without a BOM produces warning ENCODING_NO_BOM and is decoded as UTF-8; if decoding fails the error is UNSUPPORTED_ENCODING and details.warnings still includes ENCODING_NO_BOM. Files with a BOM use UTF-8, UTF-16LE, or UTF-16BE according to the BOM. Overwriting an existing file keeps its original encoding, BOM state, and line endings; new files created with create: true are always UTF-8 with BOM and LF.',
   'help.errors.intro':
@@ -233,13 +227,11 @@ export const en = {
     'An ASS document contains scriptInfo raw lines, styles with 23 fields, events with 10 fields, read-only attachments and unknownSections, and warnings. An SRT document uses the same event shape with formats: null and empty scriptInfo, styles, attachments, and unknownSections; SRT events are always dialogue with layer 0, empty style/name/effect, zero margins, and multiline text joined by newlines. source.revision is sha256 of the raw file bytes. Writes use full-document semantics with expectedRevision: for ASS, unchanged lines keep their original bytes, changed lines are re-serialized in the original Format order, new entities are appended to their section, attachments, unknown sections, and skipped lines are never modified; for SRT, unchanged cues keep their timing and text lines while the cue index is renumbered sequentially from 1.',
   'help.options.intro':
     'Usage: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
-  'help.tools.intro':
-    'Use help(topic: "tool:<name>") for full parameter, result, error, and example documentation.',
+  'help.tools.intro': 'Use topic="tool:<name>" with section="examples", "input" or "output".',
 
   // Instructions and summaries
   instructions:
-    "This server reads and writes local ASS and SRT subtitle files and renders preview screenshots at a given timestamp. If you are unsure about any tool, parameter, field, query syntax, render options, sandbox API, or error handling, call the help tool first; CLI: subtitle-edit-mcp help; HTTP: GET /help. Language: the default response language is en. Infer the language of the user's conversation and pass its BCP 47 tag as the lang argument on every tool call (for example, zh-Hans-CN for Simplified Chinese) so help, summaries, warnings, and errors match the conversation. Edit flow: list_subtitles -> read_subtitle to get revision -> modify document -> write_subtitle with expectedRevision. Writes use full-document semantics: omitted events and styles are deleted. Preview flow: render_preview with path, timestampMs, viewport, and optional image or video background.",
-  'summary.help': 'Help for {topic} ({lang})',
+    'For help use topic="tool:<name>" or "query". Set lang to the conversation language.',
   'summary.list': 'Found {count} subtitle file(s)',
   'summary.read': 'Read {path}: {events} event(s), revision {revision}',
   'summary.query': 'Returned {returned} row(s) from {files} file(s)',
@@ -257,6 +249,8 @@ export const en = {
   'cli.nonLoopbackRequiresToken': 'Non-loopback host requires --token',
   'cli.invalidOption': 'Invalid value for {option}',
   'cli.serverStarted': 'subtitle-edit-mcp listening on {url}',
+  'cli.relayPairing':
+    'Copy the entire aegisub-mcp line from the terminal and paste it into the MCP sidebar in Aegisub Web.',
   'cli.usage': 'Usage',
   'cli.commands': 'Commands',
   'cli.helpTopicMissing': 'Unknown help topic: {topic}',
@@ -282,9 +276,7 @@ export const en = {
   'help.heading.priority': 'Language priority',
   'help.heading.matching': 'Matching rules',
   'help.heading.scope': 'Localized scope',
-  'help.table.parameter': 'Parameter',
   'help.table.type': 'Type',
-  'help.table.required': 'Required',
   'help.table.description': 'Description',
   'help.table.option': 'Option',
   'help.table.code': 'Code',
@@ -292,10 +284,9 @@ export const en = {
   'help.table.default': 'Default',
   'help.table.field': 'Field',
   'help.table.topic': 'Topic',
-  'help.value.yes': 'yes',
-  'help.value.no': 'no',
   'help.value.none': 'No additional details for this section.',
-  'help.tool.invocation': 'Invocation: tools/call {name} with the arguments below.',
+  'help.tool.schema':
+    '? marks optional fields. Request section="input" or "output" for the full JSON schema.',
 
   // Query field descriptions
   'help.field.path': 'File path relative to the root.',
@@ -320,8 +311,6 @@ export const en = {
   'help.field.string': 'string',
   'help.query.exampleNote':
     'Time range overlap: startMs < rangeEnd AND endMs > rangeStart; full containment: startMs >= rangeStart AND endMs <= rangeEnd.',
-  'help.render.exampleHeading': 'Example',
-  'help.script.exampleHeading': 'Example',
 } as const
 
 export type MessageKey = keyof typeof en

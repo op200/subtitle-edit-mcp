@@ -1,4 +1,4 @@
-import type { ServerConfig } from '../config.ts'
+import { DEFAULT_CONFIG, MCP_PROTOCOL_VERSION, type ServerConfig } from '../config.ts'
 import { AppError, ERROR_CODES, WARNING_CODES } from '../core/errors.ts'
 import type { ErrorCode, WarningCode } from '../core/errors.ts'
 import { isPlainObject } from '../core/json.ts'
@@ -16,15 +16,26 @@ import {
   enabledTools,
   STATIC_TOPICS,
   TOOL_ERRORS,
-  TOOL_EXAMPLES,
-  TOOL_PARAMS,
   TOOL_RELATED,
   toolDescription,
+  toolExample,
   toolTitle,
+  workflowSteps,
 } from '../tools/metadata.ts'
 
 export const HELP_SECTIONS = ['summary', 'input', 'output', 'errors', 'examples', 'all'] as const
 export type HelpSection = (typeof HELP_SECTIONS)[number]
+
+type HelpConfig = Pick<
+  ServerConfig,
+  | 'renderEnabled'
+  | 'scriptEnabled'
+  | 'renderMaxWidth'
+  | 'renderMaxHeight'
+  | 'readOnly'
+  | 'scriptTimeoutMs'
+  | 'scriptMemoryMb'
+>
 
 export interface HelpInput {
   topic?: string
@@ -47,6 +58,13 @@ export interface HelpResult {
   content: string
   topics?: HelpTopicInfo[]
   related: string[]
+}
+
+/** Plain-text consumers don't see the structured list of tool descriptions. */
+export function helpMarkdown(result: HelpResult): string {
+  if (result.topic !== 'tools' || !result.topics) return result.content
+  const list = result.topics.map(({ id, summary }) => `- ${id} — ${summary}`)
+  return ['# ' + result.title, '', ...list].join('\n')
 }
 
 interface TopicSections {
@@ -82,76 +100,31 @@ function table(headers: string[], rows: string[][]): string {
   return lines.join('\n')
 }
 
-function typeLabel(schema: unknown): string {
-  if (!isPlainObject(schema)) return 'any'
-  if (
-    typeof schema.const === 'string' ||
-    typeof schema.const === 'number' ||
-    typeof schema.const === 'boolean'
-  ) {
-    return JSON.stringify(schema.const)
-  }
-  if (Array.isArray(schema.enum)) return schema.enum.map((value) => String(value)).join(' | ')
-  if (typeof schema.type === 'string') {
-    if (schema.type === 'array') {
-      const item = isPlainObject(schema.items) ? typeLabel(schema.items) : 'any'
-      return `array<${item}>`
-    }
-    return schema.type
-  }
-  if (Array.isArray(schema.anyOf)) return schema.anyOf.map(typeLabel).join(' | ')
-  if (Array.isArray(schema.oneOf)) return 'object'
-  if (schema.$ref) return 'object'
-  return 'any'
-}
-
-function outputFieldsSection(tool: ToolName, locale: Locale): string {
-  const schema = buildOutputSchema(tool)
+function schemaSection(schema: Record<string, unknown>, compact: boolean): string {
+  if (!compact) return codeBlock(JSON.stringify(schema), 'json')
   const properties = isPlainObject(schema.properties) ? schema.properties : {}
-  const required = new Set(Array.isArray(schema.required) ? (schema.required as string[]) : [])
-  const rows = Object.entries(properties).map(([name, property]) => [
-    name,
-    typeLabel(property),
-    t(locale, required.has(name) ? 'help.value.yes' : 'help.value.no'),
-  ])
-  const header = table(
-    [
-      t(locale, 'help.table.parameter'),
-      t(locale, 'help.table.type'),
-      t(locale, 'help.table.required'),
-    ],
-    rows,
-  )
-  return `${header}\n\n${codeBlock(JSON.stringify(schema, null, 2), 'json')}`
-}
-
-function inputSection(tool: ToolName, locale: Locale, config: ServerConfig): string {
-  const rows = TOOL_PARAMS[tool].map((param) => [
-    param.name,
-    param.type,
-    t(locale, param.required ? 'help.value.yes' : 'help.value.no'),
-    t(locale, param.descriptionKey),
-  ])
-  const paramTable = table(
-    [
-      t(locale, 'help.table.parameter'),
-      t(locale, 'help.table.type'),
-      t(locale, 'help.table.required'),
-      t(locale, 'help.table.description'),
-    ],
-    rows,
-  )
-  const invocation = t(locale, 'help.tool.invocation', { name: tool })
-  const schemaBlock = codeBlock(
-    JSON.stringify(buildInputSchema(tool, locale, config), null, 2),
-    'json',
-  )
-  return `${invocation}\n\n${paramTable}\n\n${schemaBlock}`
+  const required = new Set(Array.isArray(schema.required) ? schema.required : [])
+  return Object.keys(properties)
+    .map((field) => (required.has(field) ? field : field + '?'))
+    .join(', ')
 }
 
 function errorListSection(codes: ErrorCode[], locale: Locale): string {
   const rows = codes.map((code) => [code, t(locale, `error.${code}` as MessageKey)])
   return table([t(locale, 'help.table.code'), t(locale, 'help.table.meaning')], rows)
+}
+
+function commandUsage(locale: Locale): string {
+  return [
+    t(locale, 'help.options.intro'),
+    '',
+    'Aegisub Web (WebSocket `/ws`, MCP `/mcp`)',
+    codeBlock(
+      'subtitle-edit-mcp relay [--host <host>] [--port <port>] [--token <token>] [--lang <locale>]',
+    ),
+    t(locale, 'cli.relayPairing'),
+    codeBlock('aegisub-mcp ws://127.0.0.1:7801/ws <code>'),
+  ].join('\n')
 }
 
 function optionTableSection(locale: Locale): string {
@@ -198,22 +171,30 @@ function queryFieldsTable(locale: Locale): string {
   )
 }
 
-function topicList(locale: Locale, config: ServerConfig): HelpTopicInfo[] {
+function topicSummary(id: string, locale: Locale, config: HelpConfig): string {
+  if (id === 'render' && !config.renderEnabled) return t(locale, 'error.RENDER_DISABLED')
+  if (id === 'script' && !config.scriptEnabled) return t(locale, 'error.SCRIPT_DISABLED')
+  return t(locale, `help.topic.${id}.summary` as MessageKey)
+}
+
+function toolTopics(locale: Locale, config: HelpConfig): HelpTopicInfo[] {
+  return enabledTools(config).map((tool) => ({
+    id: 'tool:' + tool,
+    title: toolTitle(tool, locale),
+    summary: toolDescription(tool, locale, config),
+  }))
+}
+
+function topicList(locale: Locale, config: HelpConfig): HelpTopicInfo[] {
   const items: HelpTopicInfo[] = []
   for (const id of STATIC_TOPICS) {
     items.push({
       id,
       title: t(locale, `help.topic.${id}.title` as MessageKey),
-      summary: t(locale, `help.topic.${id}.summary` as MessageKey),
+      summary: topicSummary(id, locale, config),
     })
   }
-  for (const tool of enabledTools(config)) {
-    items.push({
-      id: `tool:${tool}`,
-      title: toolTitle(tool, locale),
-      summary: toolDescription(tool, locale),
-    })
-  }
+  items.push(...toolTopics(locale, config))
   for (const option of CLI_OPTIONS) {
     items.push({
       id: `option:${option.name}`,
@@ -224,11 +205,11 @@ function topicList(locale: Locale, config: ServerConfig): HelpTopicInfo[] {
   return items
 }
 
-function availableTopicIds(config: ServerConfig): string[] {
+function unknownTopic(topic: string, config: HelpConfig): AppError {
   const ids: string[] = [...STATIC_TOPICS]
   for (const tool of enabledTools(config)) ids.push(`tool:${tool}`)
   for (const option of CLI_OPTIONS) ids.push(`option:${option.name}`)
-  return ids
+  return new AppError('TOPIC_NOT_FOUND', { topic, availableTopics: ids })
 }
 
 function resolveOptionTopic(
@@ -241,7 +222,7 @@ function resolveOptionTopic(
   return { option, canonical: `option:${option.name}` }
 }
 
-function filterEnabledRelated(topics: string[], config: ServerConfig): string[] {
+function filterEnabledRelated(topics: string[], config: HelpConfig): string[] {
   const tools = new Set(enabledTools(config))
   return topics.filter((topic) => {
     if (!topic.startsWith('tool:')) return true
@@ -249,18 +230,14 @@ function filterEnabledRelated(topics: string[], config: ServerConfig): string[] 
   })
 }
 
-function staticRelated(topic: string, config: ServerConfig): string[] {
+function staticRelated(topic: string, config: HelpConfig): string[] {
   switch (topic) {
     case 'overview':
       return ['workflow', 'tools', 'options', 'i18n']
     case 'workflow':
-      return [
-        'tool:list_subtitles',
-        'tool:read_subtitle',
-        'tool:write_subtitle',
-        'tool:render_preview',
-        'tool:run_script',
-      ]
+      return enabledTools(config)
+        .filter((tool) => tool !== 'help' && (tool !== 'write_subtitle' || !config.readOnly))
+        .map((tool) => 'tool:' + tool)
     case 'tools':
       return enabledTools(config).map((tool) => `tool:${tool}`)
     case 'options':
@@ -284,56 +261,46 @@ function staticRelated(topic: string, config: ServerConfig): string[] {
   }
 }
 
-function buildStaticSections(topic: string, locale: Locale, config: ServerConfig): TopicSections {
-  const summary = t(locale, `help.topic.${topic}.summary` as MessageKey)
+function buildStaticSections(
+  topic: string,
+  locale: Locale,
+  config: HelpConfig,
+  section: HelpSection,
+): TopicSections {
+  const summary = topicSummary(topic, locale, config)
   switch (topic) {
     case 'overview': {
-      const tools = enabledTools(config)
-        .map(
-          (tool) => `- **${tool}** (${toolTitle(tool, locale)}): ${toolDescription(tool, locale)}`,
-        )
-        .join('\n')
-      const options = optionTableSection(locale)
-      const topics = topicList(locale, config)
-        .filter((item) => STATIC_TOPICS.includes(item.id as never))
-        .map((item) => `- **${item.id}**: ${item.summary}`)
-        .join('\n')
+      const guide = t(locale, 'help.hint')
+      if (section === 'summary') return { summary: guide }
       const content = [
-        t(locale, 'help.overview.intro'),
-        '',
-        t(locale, 'help.hint'),
+        t(locale, 'help.overview.intro', { version: MCP_PROTOCOL_VERSION }),
+        guide,
         '',
         `### ${t(locale, 'help.overview.commandsHeading')}`,
-        t(locale, 'help.options.intro'),
+        commandUsage(locale),
         '',
         `### ${t(locale, 'help.overview.toolsHeading')}`,
-        tools,
-        '',
-        `### ${t(locale, 'help.overview.optionsHeading')}`,
-        options,
+        enabledTools(config).join(', '),
         '',
         `### ${t(locale, 'help.overview.topicsHeading')}`,
-        topics,
+        STATIC_TOPICS.join(', '),
         '',
         `### ${t(locale, 'help.overview.endpointHeading')}`,
-        '`POST /mcp` (MCP), `GET /help` (JSON; send `Accept: text/markdown` for Markdown), `GET /renders/{id}?expires=&sig=`, `GET /healthz`',
-      ].join('\n')
-      return { summary: content }
+        '`POST /mcp` · `GET /help?topic=tools` (JSON, Markdown `Accept: text/markdown`) · `GET /healthz`',
+      ]
+      if (config.renderEnabled) content.push('`GET /renders/{id}?expires=&sig=`')
+      return { summary: content.join('\n') }
     }
     case 'workflow': {
-      return { summary: t(locale, 'help.workflow.steps') }
+      return { summary: workflowSteps(locale, config) }
     }
     case 'tools': {
-      const items = enabledTools(config)
-        .map(
-          (tool) =>
-            `- **${tool}** (${toolTitle(tool, locale)}): ${toolDescription(tool, locale)} — help topic: \`tool:${tool}\``,
-        )
-        .join('\n')
-      return { summary: `${t(locale, 'help.tools.intro')}\n\n${items}` }
+      return {
+        summary: [t(locale, 'help.tools.intro'), enabledTools(config).join(', ')].join('\n'),
+      }
     }
     case 'options': {
-      return { summary: t(locale, 'help.options.intro'), input: optionTableSection(locale) }
+      return { summary: commandUsage(locale), input: optionTableSection(locale) }
     }
     case 'query': {
       const content = [
@@ -353,10 +320,11 @@ function buildStaticSections(topic: string, locale: Locale, config: ServerConfig
       return {
         summary: content,
         errors: errorListSection(['QUERY_TOO_COMPLEX', 'INVALID_ARGUMENT'], locale),
-        examples: codeBlock(TOOL_EXAMPLES.query_events, 'json'),
+        examples: codeBlock(toolExample('query_events', config), 'json'),
       }
     }
     case 'render': {
+      if (!config.renderEnabled) return { summary }
       const content = [
         `### ${t(locale, 'help.render.modesHeading')}`,
         t(locale, 'help.render.modes'),
@@ -373,32 +341,30 @@ function buildStaticSections(topic: string, locale: Locale, config: ServerConfig
       return {
         summary: content,
         errors: errorListSection(TOOL_ERRORS.render_preview, locale),
-        examples: codeBlock(TOOL_EXAMPLES.render_preview, 'json'),
+        examples: codeBlock(toolExample('render_preview', config), 'json'),
       }
     }
     case 'script': {
+      if (!config.scriptEnabled) return { summary }
+      const methods = ['help', 'listSubtitles', 'readSubtitle', 'queryEvents']
+      if (config.renderEnabled) methods.push('renderPreview (delivery=file)')
+      if (!config.readOnly) methods.push('writeSubtitle')
       const content = [
         t(locale, 'help.script.intro'),
         '',
         `### ${t(locale, 'help.script.ctxHeading')}`,
-        t(locale, 'help.script.ctx'),
+        t(locale, 'help.script.ctx', { methods: methods.join(', ') }),
         '',
         `### ${t(locale, 'help.script.limitsHeading')}`,
-        t(locale, 'help.script.limits'),
-      ].join('\n')
-      const example = [
-        t(locale, 'help.script.exampleHeading'),
-        codeBlock(
-          `async (ctx, args) => {\n  const { rows } = await ctx.queryEvents({\n    path: args.path,\n    select: ["id", "startMs", "endMs", "plainText"],\n    where: { field: "plainText", op: "contains", value: args.keyword, caseSensitive: false },\n  });\n  return rows.filter((row) => row.endMs - row.startMs > 2000);\n}`,
-          'js',
-        ),
-        '',
-        codeBlock(TOOL_EXAMPLES.run_script, 'json'),
+        t(locale, 'help.script.limits', {
+          timeoutMs: config.scriptTimeoutMs,
+          memoryMb: config.scriptMemoryMb,
+        }),
       ].join('\n')
       return {
         summary: content,
         errors: errorListSection(TOOL_ERRORS.run_script, locale),
-        examples: example,
+        examples: codeBlock(toolExample('run_script', config), 'json'),
       }
     }
     case 'encoding': {
@@ -447,14 +413,24 @@ function buildStaticSections(topic: string, locale: Locale, config: ServerConfig
   }
 }
 
-function buildToolSections(tool: ToolName, locale: Locale, config: ServerConfig): TopicSections {
-  return {
-    summary: toolDescription(tool, locale),
-    input: inputSection(tool, locale, config),
-    output: outputFieldsSection(tool, locale),
-    errors: errorListSection(TOOL_ERRORS[tool], locale),
-    examples: codeBlock(TOOL_EXAMPLES[tool], 'json'),
+function buildToolSections(
+  tool: ToolName,
+  locale: Locale,
+  config: HelpConfig,
+  compact: boolean,
+): TopicSections {
+  const description = toolDescription(tool, locale, config)
+  const noWrite = config.readOnly && tool === 'write_subtitle'
+  const summary = [description]
+  if (compact) summary.push(t(locale, 'help.tool.schema'))
+  const result: TopicSections = {
+    summary: summary.join('\n'),
+    input: schemaSection(buildInputSchema(tool, locale, config), compact),
+    output: schemaSection(buildOutputSchema(tool), compact),
+    errors: compact ? TOOL_ERRORS[tool].join(', ') : errorListSection(TOOL_ERRORS[tool], locale),
   }
+  if (!noWrite) result.examples = codeBlock(toolExample(tool, config), 'json')
+  return result
 }
 
 function assembleContent(
@@ -485,40 +461,18 @@ function assembleContent(
 }
 
 export class HelpService {
-  private readonly config: Pick<
-    ServerConfig,
-    'renderEnabled' | 'scriptEnabled' | 'renderMaxWidth' | 'renderMaxHeight'
-  >
+  private readonly config: HelpConfig
 
-  constructor(
-    config: Pick<
-      ServerConfig,
-      'renderEnabled' | 'scriptEnabled' | 'renderMaxWidth' | 'renderMaxHeight'
-    >,
-  ) {
-    this.config = config
+  constructor(config: Partial<HelpConfig>) {
+    this.config = { ...DEFAULT_CONFIG, ...config }
   }
 
-  private fullConfig(): ServerConfig {
-    return {
-      root: '',
-      host: '127.0.0.1',
-      port: 7801,
-      readOnly: false,
-      backup: false,
-      lang: 'en',
-      maxEvents: 20000,
-      maxFileSize: 67108864,
-      scriptEnabled: this.config.scriptEnabled,
-      scriptTimeoutMs: 2000,
-      scriptMemoryMb: 32,
-      renderEnabled: this.config.renderEnabled,
-      renderMaxWidth: this.config.renderMaxWidth,
-      renderMaxHeight: this.config.renderMaxHeight,
-      renderInlineMaxBytes: 2000000,
-      renderArtifactTtlMinutes: 15,
-      renderTimeoutMs: 10000,
+  /** MCP and ctx.help use short navigation. CLI and GET /help keep the full overview. */
+  getToolHelp(input: unknown, locale: Locale): HelpResult {
+    if (isPlainObject(input) && input.topic === undefined && input.section === undefined) {
+      return this.getHelp({ ...input, section: 'summary' }, locale)
     }
+    return this.getHelp(input, locale)
   }
 
   getHelp(input: unknown, locale: Locale): HelpResult {
@@ -538,9 +492,7 @@ export class HelpService {
     }
     const section = sectionInput as HelpSection
     const topicInput = (input.topic as string | undefined) ?? 'overview'
-    const config = this.fullConfig()
-    const available = availableTopicIds(config)
-    const availableTopics = available
+    const config = this.config
 
     let canonicalTopic = topicInput
     let title: string
@@ -550,33 +502,29 @@ export class HelpService {
 
     if ((STATIC_TOPICS as readonly string[]).includes(topicInput)) {
       title = t(locale, `help.topic.${topicInput}.title` as MessageKey)
-      summary = t(locale, `help.topic.${topicInput}.summary` as MessageKey)
-      sections = buildStaticSections(topicInput, locale, config)
+      summary = topicSummary(topicInput, locale, config)
+      sections = buildStaticSections(topicInput, locale, config, section)
       related = filterEnabledRelated(staticRelated(topicInput, config), config)
     } else if (topicInput.startsWith('tool:')) {
       const name = topicInput.slice('tool:'.length)
       const tools = enabledTools(config)
-      if (!(tools as string[]).includes(name)) {
-        throw new AppError('TOPIC_NOT_FOUND', { topic: topicInput, availableTopics })
-      }
+      if (!(tools as string[]).includes(name)) throw unknownTopic(topicInput, config)
       const tool = name as ToolName
       canonicalTopic = `tool:${tool}`
       title = toolTitle(tool, locale)
-      summary = toolDescription(tool, locale)
-      sections = buildToolSections(tool, locale, config)
+      summary = toolDescription(tool, locale, config)
+      sections = buildToolSections(tool, locale, config, input.section === undefined)
       related = filterEnabledRelated(TOOL_RELATED[tool], config)
     } else if (topicInput.startsWith('option:')) {
       const resolved = resolveOptionTopic(topicInput)
-      if (!resolved) {
-        throw new AppError('TOPIC_NOT_FOUND', { topic: topicInput, availableTopics })
-      }
+      if (!resolved) throw unknownTopic(topicInput, config)
       canonicalTopic = resolved.canonical
       title = resolved.option.name
       summary = t(locale, resolved.option.descriptionKey)
       sections = { summary }
       related = ['options', 'overview']
     } else {
-      throw new AppError('TOPIC_NOT_FOUND', { topic: topicInput, availableTopics })
+      throw unknownTopic(topicInput, config)
     }
 
     const content = assembleContent(locale, title, sections, section)
@@ -589,8 +537,9 @@ export class HelpService {
       content,
       related,
     }
-    if (canonicalTopic === 'overview' || canonicalTopic === 'tools') {
-      result.topics = topicList(locale, config)
+    if (section === 'all') {
+      if (canonicalTopic === 'overview') result.topics = topicList(locale, config)
+      if (canonicalTopic === 'tools') result.topics = toolTopics(locale, config)
     }
     return result
   }

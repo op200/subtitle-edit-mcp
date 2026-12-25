@@ -1,4 +1,4 @@
-import type { ServerConfig } from '../config.ts'
+import type { RelayConfig, ServerConfig } from '../config.ts'
 import { CONFIG_LIMITS, DEFAULT_CONFIG, isLoopbackHost, SERVER_VERSION } from '../config.ts'
 import type { Locale } from '../i18n/locales.ts'
 import { DEFAULT_LOCALE, normalizeLocale } from '../i18n/locales.ts'
@@ -6,6 +6,7 @@ import type { MessageKey } from '../i18n/messages.ts'
 
 export type CliCommand =
   | { kind: 'serve'; config: ServerConfig }
+  | { kind: 'relay'; config: RelayConfig }
   | { kind: 'help'; topic?: string; lang: Locale; format: 'text' | 'json' }
   | { kind: 'version' }
 
@@ -27,12 +28,10 @@ export class CliError extends Error {
   }
 }
 
+const RELAY_OPTIONS = new Set(['--host', '--port', '--token', '--lang'])
 const VALUE_OPTIONS = new Set([
+  ...RELAY_OPTIONS,
   '--root',
-  '--host',
-  '--port',
-  '--token',
-  '--lang',
   '--max-events',
   '--max-file-size',
   '--script-timeout-ms',
@@ -91,6 +90,26 @@ function detectLocaleHint(argv: string[]): Locale {
     }
   }
   return 'en'
+}
+
+function parseListenerOptions(options: Map<string, string | boolean>, lang: Locale): RelayConfig {
+  const host = stringOption('--host', options.get('--host'), DEFAULT_CONFIG.host, lang)
+  const port = parseIntegerOption(
+    '--port',
+    options.get('--port') as string | undefined,
+    DEFAULT_CONFIG.port,
+    1,
+    65535,
+    lang,
+  )
+  const token = options.get('--token')
+  if (token !== undefined && (typeof token !== 'string' || token.length === 0)) {
+    throw new CliError('cli.invalidOption', { option: '--token' }, lang)
+  }
+  if (!isLoopbackHost(host) && !token) {
+    throw new CliError('cli.nonLoopbackRequiresToken', undefined, lang)
+  }
+  return { host, port, ...(token !== undefined ? { token } : {}), lang }
 }
 
 export function parseCliArgs(argv: string[]): CliCommand {
@@ -206,6 +225,20 @@ export function parseCliArgs(argv: string[]): CliCommand {
       : { kind: 'help', topic, lang, format }
   }
 
+  if (command === 'relay') {
+    if (positionals.length > 1) {
+      throw new CliError('cli.unexpectedArgument', { argument: positionals[1]! }, locale)
+    }
+    for (const key of options.keys()) {
+      if (!RELAY_OPTIONS.has(key)) throw new CliError('cli.unknownOption', { option: key }, locale)
+    }
+    const config = parseListenerOptions(options, lang)
+    if (config.token !== undefined && config.token.trim() !== config.token) {
+      throw new CliError('cli.invalidOption', { option: '--token' }, locale)
+    }
+    return { kind: 'relay', config }
+  }
+
   if (positionals.length === 0 || command === 'serve') {
     if (command === 'serve' && positionals.length > 1) {
       throw new CliError('cli.unexpectedArgument', { argument: positionals[1]! }, locale)
@@ -220,23 +253,7 @@ export function parseCliArgs(argv: string[]): CliCommand {
     if (typeof rootRaw !== 'string' || rootRaw.length === 0) {
       throw new CliError('cli.invalidOption', { option: '--root' }, locale)
     }
-    const host = stringOption('--host', options.get('--host'), DEFAULT_CONFIG.host, locale)
-    const port = parseIntegerOption(
-      '--port',
-      options.get('--port') as string | undefined,
-      DEFAULT_CONFIG.port,
-      1,
-      65535,
-      locale,
-    )
-    const tokenRaw = options.get('--token')
-    if (tokenRaw !== undefined && (typeof tokenRaw !== 'string' || tokenRaw.length === 0)) {
-      throw new CliError('cli.invalidOption', { option: '--token' }, locale)
-    }
-    const token = typeof tokenRaw === 'string' ? tokenRaw : undefined
-    if (!isLoopbackHost(host) && !token) {
-      throw new CliError('cli.nonLoopbackRequiresToken', undefined, locale)
-    }
+    const listener = parseListenerOptions(options, lang)
     const maxEvents = parseIntegerOption(
       '--max-events',
       options.get('--max-events') as string | undefined,
@@ -311,12 +328,9 @@ export function parseCliArgs(argv: string[]): CliCommand {
     )
     const config: ServerConfig = {
       root: rootRaw,
-      host,
-      port,
-      ...(token !== undefined ? { token } : {}),
+      ...listener,
       readOnly: options.get('--read-only') === true,
       backup: options.get('--backup') === true,
-      lang,
       maxEvents,
       maxFileSize,
       scriptEnabled: options.get('--no-script') !== true,

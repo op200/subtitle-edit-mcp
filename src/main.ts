@@ -1,15 +1,18 @@
 #!/usr/bin/env node
+import type { Server } from 'node:http'
 import process from 'node:process'
 
 import { CliError, parseCliArgs, versionLine } from './cli/args.ts'
-import { DEFAULT_CONFIG } from './config.ts'
+import { startupMessage } from './cli/startup.ts'
+import { DEFAULT_CONFIG, type RelayConfig } from './config.ts'
 import { AppError } from './core/errors.ts'
 import type { Locale } from './i18n/locales.ts'
 import { t } from './i18n/messages.ts'
 import { closeAppServices, createAppServices } from './server/app.ts'
 import type { AppServices } from './server/app.ts'
 import { createHttpServer } from './server/http.ts'
-import { HelpService } from './services/help.ts'
+import { createRelayServer } from './server/relay.ts'
+import { helpMarkdown, HelpService } from './services/help.ts'
 
 function writeOut(text: string): void {
   process.stdout.write(text)
@@ -33,9 +36,10 @@ function localizedAppError(error: AppError, locale: Locale): string {
 function runHelpCommand(topic: string | undefined, lang: Locale, format: 'text' | 'json'): number {
   const help = new HelpService(DEFAULT_CONFIG)
   try {
-    const result = help.getHelp(topic === undefined ? { lang } : { topic, lang }, lang)
+    // The CLI has no section flag. A named tool must include its input and output schemas.
+    const result = help.getHelp({ topic, lang, section: 'all' }, lang)
     if (format === 'json') writeOut(`${JSON.stringify(result, null, 2)}\n`)
-    else writeOut(`${result.content}\n`)
+    else writeOut(`${helpMarkdown(result)}\n`)
     return 0
   } catch (error) {
     if (error instanceof AppError) {
@@ -69,27 +73,35 @@ async function runServe(config: Parameters<typeof createAppServices>[0]): Promis
     }
     throw error
   }
-  const server = createHttpServer(services)
+  return runHttpServer(config, { server: createHttpServer(services), services })
+}
+
+async function runHttpServer(
+  config: RelayConfig,
+  app: { server: Server; services: AppServices } | ReturnType<typeof createRelayServer>,
+): Promise<number> {
+  const { server } = app
+  const relay = 'close' in app
+  const closeServices = async (): Promise<void> => {
+    if (!relay) await closeAppServices(app.services).catch(() => undefined)
+  }
   let shuttingDown = false
   const shutdown = (): void => {
     if (shuttingDown) return
     shuttingDown = true
     const finish = (): void => {
-      void closeAppServices(services)
-        .catch(() => undefined)
-        .finally(() => {
-          process.exit(0)
-        })
+      void closeServices().finally(() => process.exit(0))
     }
     try {
       server.close(finish)
+      // Upgraded WebSocket connections are not covered by closeAllConnections().
+      if (relay) app.close()
       if (typeof server.closeAllConnections === 'function') server.closeAllConnections()
     } catch {
       finish()
     }
   }
-  process.on('SIGINT', shutdown)
-  process.on('SIGTERM', shutdown)
+  const host = config.host.replace(/^\[(.+)\]$/, '$1')
   try {
     await new Promise<void>((resolve, reject) => {
       const onError = (error: Error): void => {
@@ -102,19 +114,18 @@ async function runServe(config: Parameters<typeof createAppServices>[0]): Promis
       }
       server.once('error', onError)
       server.once('listening', onListening)
-      server.listen(config.port, config.host)
+      server.listen(config.port, host)
     })
   } catch (error) {
-    await closeAppServices(services).catch(() => undefined)
+    if (relay) app.close()
+    await closeServices()
     const message = error instanceof Error ? error.message : String(error)
     writeErr(`[subtitle-edit-mcp] ${message}\n`)
     return 1
   }
-  const hostForUrl =
-    config.host.includes(':') && !config.host.startsWith('[') ? `[${config.host}]` : config.host
-  writeOut(
-    `${t(config.lang, 'cli.serverStarted', { url: `http://${hostForUrl}:${config.port}` })}\n`,
-  )
+  process.on('SIGINT', shutdown)
+  process.on('SIGTERM', shutdown)
+  writeOut(startupMessage(config, relay ? app.pairingCode : undefined))
   await new Promise<void>(() => undefined)
   return 0
 }
@@ -136,6 +147,9 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   }
   if (command.kind === 'help') {
     return runHelpCommand(command.topic, command.lang, command.format)
+  }
+  if (command.kind === 'relay') {
+    return runHttpServer(command.config, createRelayServer(command.config))
   }
   return runServe(command.config)
 }

@@ -12,7 +12,8 @@ export interface ToolContentBlock {
 }
 
 export interface ToolSuccessPayload {
-  summary: string
+  /** Omit to mirror structuredContent as compact JSON for text-only clients. */
+  summary?: string
   structuredContent: unknown
   extraContent?: ToolContentBlock[]
 }
@@ -66,13 +67,8 @@ export async function dispatchTool(
 ): Promise<ToolSuccessPayload> {
   const config: ServerConfig = services.config
   switch (tool) {
-    case 'help': {
-      const result = services.help.getHelp(args, locale)
-      return {
-        summary: t(locale, 'summary.help', { topic: result.topic, lang: result.lang }),
-        structuredContent: result,
-      }
-    }
+    case 'help':
+      return { structuredContent: services.help.getToolHelp(args, locale) }
     case 'list_subtitles': {
       const result = await services.subtitles.listSubtitles(args)
       return {

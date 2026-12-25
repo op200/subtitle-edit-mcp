@@ -61,31 +61,25 @@ export const zhHansCN: Record<MessageKey, string> = {
   'tool.run_script.title': '运行脚本',
 
   // 工具描述
-  'tool.help.desc':
-    '查询内置帮助，了解工具、参数、CLI 选项、查询语法、渲染和沙箱用法。任何地方不清楚时请优先调用本工具。',
-  'tool.list_subtitles.desc':
-    '列出根目录下的 ASS 与 SRT 字幕文件。如果不清楚参数，请调用 help，topic 为 "tool:list_subtitles"。',
-  'tool.read_subtitle.desc':
-    '读取并解析完整的 ASS 或 SRT 字幕文档及其 revision。如果不清楚返回结构，请调用 help，topic 为 "tool:read_subtitle"。',
-  'tool.query_events.desc':
-    '使用结构化 JSON AST 查询字幕事件，支持关键词、字段过滤、时间范围和逻辑运算符。如果不清楚字段或操作符，请调用 help，topic 为 "query"。',
-  'tool.render_preview.desc':
-    '按时间戳渲染 ASS 或 SRT 字幕预览截图，可叠加纯色、图片或视频背景，支持 full、background、subtitles 三种模式。如果不清楚参数或图片传递方式，请调用 help，topic 为 "render"。',
+  'tool.help.desc': '用 tool:<name> 查工具，也可查筛选语法和命令行选项。',
+  'tool.list_subtitles.desc': '列出根目录下的 ASS 和 SRT 字幕文件。',
+  'tool.read_subtitle.desc': '读取完整字幕文档及其版本 source.revision。',
+  'tool.query_events.desc': '按文本、时间或其他字段筛选并排序字幕事件。',
+  'tool.render_preview.desc': '渲染指定时刻的画面，可用纯色、图片或视频作背景。',
   'tool.write_subtitle.desc':
-    '使用 expectedRevision 并发控制与最小行改写，将完整字幕文档写回磁盘。如果不清楚字段或写入语义，请调用 help，topic 为 "tool:write_subtitle"。',
-  'tool.run_script.desc':
-    '在隔离沙箱中运行单个 JavaScript 函数，通过受控 ctx API 自定义查询、处理和写入。如果不清楚沙箱 API 或限制，请调用 help，topic 为 "script"。',
+    '写入完整文档。更新时必传 expectedRevision，省略的事件和样式会被删除。',
+  'tool.run_script.desc': '在沙箱中运行一个可调用 ctx API 的 JavaScript 函数。',
 
   // 参数
-  'param.lang': '本次调用的 BCP 47 语言标签；推荐传入用户对话语言，例如 zh-Hans-CN。',
+  'param.lang': '对话语言的 BCP 47 标签，如 zh-Hans-CN。',
   'param.path': '根目录内的字幕路径（POSIX 风格）。',
   'param.directory': '根目录内的目录路径（POSIX 风格）。',
   'param.recursive': '是否递归遍历子目录。',
   'param.limit': '返回结果的最大数量。',
   'param.offset': '返回的第一行偏移量。',
   'param.includeTotal': '是否返回匹配行的总数。',
-  'param.topic': '帮助主题；默认为 overview。',
-  'param.section': '要返回的帮助内容片段；默认为 all。',
+  'param.topic': '可填 tools、tool:<name>、query 或 option:--<name>，用 overview 查看完整索引。',
+  'param.section': '用 input 或 output 查完整 JSON Schema，用 examples 查调用示例，all 查看全文。',
   'param.select': '要投影的字段（至少一项）；path 始终包含。',
   'param.where': '查询条件 JSON AST；省略时匹配所有事件。',
   'param.orderBy': '排序方式，最多 3 项；默认追加 path asc、sourceLine asc。',
@@ -112,15 +106,16 @@ export const zhHansCN: Record<MessageKey, string> = {
   'option.--host.desc': '监听地址；默认 127.0.0.1；非回环地址必须配合 --token。',
   'option.--port.desc': '监听端口；默认 7801。',
   'option.--read-only.desc': '只允许读取、列出、查询和渲染操作，拒绝写入。',
-  'option.--token.desc': '要求每个 HTTP 请求携带 Authorization: Bearer <token>。',
+  'option.--token.desc':
+    '访问 /mcp 和 serve 模式下的 /help 时需携带 Authorization: Bearer <token>。',
   'option.--backup.desc': '覆盖已有文件前在文件旁生成一份 .bak 备份。',
   'option.--lang.desc': '默认响应语言；默认 en。',
   'option.--max-events.desc': '单个字幕文件允许的最大事件数；默认 20000。',
   'option.--max-file-size.desc': '单个字幕文件的最大字节数；默认 67108864。',
-  'option.--no-script.desc': '禁用 run_script，并从 tools/list 中移除。',
+  'option.--no-script.desc': '禁用脚本并隐藏对应工具。',
   'option.--script-timeout-ms.desc': '单次脚本执行的墙钟超时（毫秒）；默认 2000，最大 10000。',
   'option.--script-memory-mb.desc': '单次脚本的内存上限（MiB）；默认 32，最大 256。',
-  'option.--no-render.desc': '禁用 render_preview，并从 tools/list 中移除。',
+  'option.--no-render.desc': '禁用预览渲染并隐藏对应工具。',
   'option.--render-max-width.desc': '预览最大宽度（像素）；默认 1920，最大 4096。',
   'option.--render-max-height.desc': '预览最大高度（像素）；默认 1080，最大 4096。',
   'option.--render-inline-max-bytes.desc': '内联返回图片的原始字节上限；默认 2000000。',
@@ -134,7 +129,7 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.topic.overview.title': '概览',
   'help.topic.overview.summary': '服务概览、工具、CLI 选项与帮助索引。',
   'help.topic.workflow.title': '工作流',
-  'help.topic.workflow.summary': '常见的读取、查询、渲染、写入与脚本流程。',
+  'help.topic.workflow.summary': '当前可用字幕工具的操作步骤。',
   'help.topic.tools.title': '工具',
   'help.topic.tools.summary': '所有 MCP 工具及描述列表。',
   'help.topic.options.title': '选项',
@@ -156,16 +151,16 @@ export const zhHansCN: Record<MessageKey, string> = {
 
   // 帮助正文片段
   'help.hint':
-    '如果对任何工具、参数、字段、查询操作符、渲染选项、沙箱 API 或错误不清楚，请先调用 help 工具。CLI：subtitle-edit-mcp help；HTTP：GET /help。',
-  'help.overview.intro':
-    'subtitle-edit-mcp 通过无状态 HTTP MCP（协议 2026-07-28）读取、查询、渲染并写入本地 ASS 与 SRT 字幕文件。',
+    '用 help({"topic":"tools"}) 列出工具。将 topic 设为 tool:<name> 查单个工具，options 查命令行选项，overview 查完整索引。加 section="examples" 只看示例。',
+  'help.overview.intro': '通过无状态 HTTP MCP {version} 访问本地 ASS 和 SRT 字幕。',
   'help.overview.commandsHeading': '命令',
   'help.overview.toolsHeading': '工具',
-  'help.overview.optionsHeading': 'CLI 选项',
   'help.overview.topicsHeading': '帮助主题',
   'help.overview.endpointHeading': '端点',
   'help.workflow.steps':
-    '1. 有任何不清楚的地方：先调用 help。\n2. 用 list_subtitles 发现根目录下的 .ass 与 .srt 文件。\n3. 用 read_subtitle 获取完整文档及其 source.revision。\n4. 可选：用 query_events 做定向查询，或用 run_script 做自定义处理。\n5. 可选：用 render_preview 按时间戳截图（背景可以是纯色、图片或视频）。\n6. 修改文档（全量文档语义；省略的事件和样式会被删除）。\n7. 携带 expectedRevision 调用 write_subtitle；遇到 REVISION_CONFLICT 时重新读取并重试。',
+    '用 list_subtitles 查找文件，用 query_events 筛选事件，或用 read_subtitle 读取完整文档。',
+  'help.workflow.write':
+    '用 write_subtitle 提交完整文档，将 expectedRevision 设为 source.revision。省略的事件和样式会被删除。遇到 REVISION_CONFLICT 请重新读取。',
   'help.query.intro':
     'query_events 只接受 JSON AST；SQL 文本与动态求值会被拒绝。根节点可以是谓词，也可以是使用 op 为 "and"、"or" 或 "not" 的逻辑节点。',
   'help.query.fieldsHeading': '字段',
@@ -175,7 +170,6 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.query.limitsHeading': '限制',
   'help.query.limits':
     'and/or 最多 32 项；嵌套深度最大 8；节点总数最大 64；in/notIn 最多 100 项；字符串值最长 512 字符；orderBy 最多 3 项；limit 范围 1-500（默认 50）。违反大小限制返回 QUERY_TOO_COMPLEX。扫描上限为 1000 个文件与 20000 个事件；仅在达到扫描上限时 truncated 为 true。',
-  'help.query.exampleHeading': '示例',
   'help.render.modesHeading': '截图模式',
   'help.render.modes':
     'full（默认）：背景或视频帧加字幕。background：仅背景，不解析字幕。subtitles：仅字幕、透明画布，不允许背景，只支持 png 或 webp。',
@@ -191,11 +185,10 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.script.intro':
     'run_script 在新的隔离子进程中求值单个函数表达式 (ctx, args) => result，无法访问文件系统、网络、进程、模块或计时器；脚本也不可使用 eval、Function 与 WebAssembly。',
   'help.script.ctxHeading': 'ctx API',
-  'help.script.ctx':
-    '所有 ctx 方法均为异步，输入输出 schema 与工具一致：help、listSubtitles、readSubtitle、queryEvents、renderPreview（强制 file 传递方式）、writeSubtitle。不提供 ctx.runScript。每次调用都会重新校验参数、路径、revision 与只读规则；结果通过 JSON 深拷贝传递。',
+  'help.script.ctx': 'ctx 异步方法沿用工具的输入输出结构和访问限制。可用方法有 {methods}。',
   'help.script.limitsHeading': '限制与错误',
   'help.script.limits':
-    '默认值：超时 2000ms（最大 10000）、内存 32 MiB（最大 256）、代码 64 KiB、入参与输出各 1 MiB、宿主机调用 100 次（最大 500）。请求中的 limits 只能收紧服务端限制。未捕获的业务错误保留原 code；其他失败返回 SCRIPT_ERROR。',
+    '上限为 {timeoutMs} 毫秒、{memoryMb} MiB 内存、64 KiB 代码，args 和输出各 1 MiB。宿主调用默认 100 次，最多 500 次。未捕获的工具错误保留原错误码，其他失败返回 SCRIPT_ERROR。',
   'help.encoding.body':
     '任何没有 BOM 的文件都会产生 ENCODING_NO_BOM 警告并按 UTF-8 解码；解码失败返回 UNSUPPORTED_ENCODING，且 details.warnings 仍包含 ENCODING_NO_BOM。带 BOM 的文件根据 BOM 使用 UTF-8、UTF-16LE 或 UTF-16BE。覆盖已有文件时保持原编码、BOM 状态与换行符；create: true 新建的文件固定为 UTF-8 with BOM 与 LF。',
   'help.errors.intro':
@@ -218,12 +211,11 @@ export const zhHansCN: Record<MessageKey, string> = {
     '文档包含 scriptInfo 原始行、23 个字段的 styles、10 个字段的 events、只读的 attachments 与 unknownSections，以及 warnings。SRT 文档的 formats 为 null，scriptInfo、styles、attachments 与 unknownSections 恒为空，事件固定为 dialogue 且 layer 为 0、style/name/effect 为空、边距为 0、多行文本以换行符连接。source.revision 是原始文件字节的 sha256。写入采用全量文档语义并携带 expectedRevision：ASS 未变化的行保留原始字节，变化的行按原 Format 顺序重新序列化，新增实体追加到对应段落，附件、未知段与被跳过的行永不修改；SRT 未变化的 cue 保留原始时间轴行与文本行，序号始终按最终顺序从 1 连续重排。',
   'help.options.intro':
     '用法：subtitle-edit-mcp [serve] --root <dir> [options]；subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]；subtitle-edit-mcp --help；subtitle-edit-mcp --version。',
-  'help.tools.intro': '使用 help(topic: "tool:<name>") 查看完整的参数、返回、错误与示例文档。',
+  'help.tools.intro':
+    '将 topic 设为 "tool:<name>"，用 section="examples"、"input" 或 "output" 查看示例、输入或输出。',
 
   // 指令与摘要
-  instructions:
-    '本服务读写本地 ASS 与 SRT 字幕文件，并可按时间戳渲染预览截图。如果对任何工具、参数、字段、查询语法、渲染选项、沙箱 API 或错误处理不清楚，请先调用 help 工具；CLI：subtitle-edit-mcp help；HTTP：GET /help。语言：默认响应语言为 en。请推断用户对话语言，并在每次工具调用中把它对应的 BCP 47 标签作为 lang 参数传入（例如简体中文传 zh-Hans-CN），以便帮助、摘要、警告与错误和对话语言一致。编辑流程：list_subtitles -> read_subtitle 获取 revision -> 修改文档 -> 携带 expectedRevision 调用 write_subtitle。写入采用全量文档语义：省略的事件和样式会被删除。预览流程：render_preview，传 path、timestampMs、viewport，以及可选的图片或视频背景。',
-  'summary.help': '{topic} 的帮助（{lang}）',
+  instructions: '用 help 的 topic="tool:<name>" 或 "query" 查用法。lang 请填对话语言。',
   'summary.list': '找到 {count} 个字幕文件',
   'summary.read': '已读取 {path}：{events} 个事件，revision {revision}',
   'summary.query': '从 {files} 个文件返回 {returned} 行',
@@ -241,6 +233,7 @@ export const zhHansCN: Record<MessageKey, string> = {
   'cli.nonLoopbackRequiresToken': '非回环监听地址必须提供 --token',
   'cli.invalidOption': '{option} 的值无效',
   'cli.serverStarted': 'subtitle-edit-mcp 正在监听 {url}',
+  'cli.relayPairing': '请复制终端中以 aegisub-mcp 开头的整行内容，粘贴到 Aegisub Web 的 MCP 侧栏。',
   'cli.usage': '用法',
   'cli.commands': '命令',
   'cli.helpTopicMissing': '未知帮助主题：{topic}',
@@ -266,9 +259,7 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.heading.priority': '语言优先级',
   'help.heading.matching': '匹配规则',
   'help.heading.scope': '本地化范围',
-  'help.table.parameter': '参数',
   'help.table.type': '类型',
-  'help.table.required': '必填',
   'help.table.description': '说明',
   'help.table.option': '选项',
   'help.table.code': '代码',
@@ -276,10 +267,8 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.table.default': '默认值',
   'help.table.field': '字段',
   'help.table.topic': '主题',
-  'help.value.yes': '是',
-  'help.value.no': '否',
   'help.value.none': '本节没有更多内容。',
-  'help.tool.invocation': '调用方式：tools/call {name}，参数如下。',
+  'help.tool.schema': '? 表示可选字段。用 section="input" 或 "output" 查看完整 JSON Schema。',
 
   // 查询字段描述
   'help.field.path': '相对根目录的文件路径。',
@@ -303,6 +292,4 @@ export const zhHansCN: Record<MessageKey, string> = {
   'help.field.string': '字符串',
   'help.query.exampleNote':
     '时间区间重叠：startMs < rangeEnd AND endMs > rangeStart；完全包含：startMs >= rangeStart AND endMs <= rangeEnd。',
-  'help.render.exampleHeading': '示例',
-  'help.script.exampleHeading': '示例',
 }

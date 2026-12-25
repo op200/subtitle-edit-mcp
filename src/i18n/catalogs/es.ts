@@ -63,31 +63,28 @@ export const es: Record<MessageKey, string> = {
 
   // Descripciones de herramientas
   'tool.help.desc':
-    'Consulta la ayuda integrada sobre herramientas, argumentos, opciones CLI, sintaxis de consulta, renderizado y sandbox. Si algo no está claro, llama primero a esta herramienta.',
-  'tool.list_subtitles.desc':
-    'Enumera los archivos de subtítulos ASS y SRT bajo la raíz. Si tienes dudas sobre los argumentos, llama a help con topic "tool:list_subtitles".',
-  'tool.read_subtitle.desc':
-    'Lee y analiza el documento ASS o SRT completo con su revision. Si tienes dudas sobre la estructura devuelta, llama a help con topic "tool:read_subtitle".',
-  'tool.query_events.desc':
-    'Consulta eventos de subtítulos con un AST JSON estructurado: palabras clave, filtros de campos, rangos de tiempo y operadores lógicos. Si tienes dudas sobre campos u operadores, llama a help con topic "query".',
+    'Consultar la ayuda de tool:<name>, la sintaxis de consultas o las opciones de la CLI.',
+  'tool.list_subtitles.desc': 'Listar archivos ASS y SRT bajo la raíz.',
+  'tool.read_subtitle.desc': 'Leer el documento completo y su revisión source.revision.',
+  'tool.query_events.desc': 'Filtrar y ordenar eventos por texto, tiempo u otros campos.',
   'tool.render_preview.desc':
-    'Renderiza una captura de vista previa ASS o SRT en una marca de tiempo, con fondo de color, imagen o vídeo, en modos full, background y subtitles. Si tienes dudas sobre argumentos o entrega de imagen, llama a help con topic "render".',
+    'Generar un fotograma con un color, una imagen o un vídeo de fondo opcional.',
   'tool.write_subtitle.desc':
-    'Escribe el documento completo en disco con control de concurrencia expectedRevision y reescritura mínima de líneas. Si tienes dudas sobre campos o semántica de escritura, llama a help con topic "tool:write_subtitle".',
-  'tool.run_script.desc':
-    'Ejecuta una única función JavaScript en un sandbox aislado con la API ctx controlada para consultar, procesar y escribir. Si tienes dudas sobre la API o los límites, llama a help con topic "script".',
+    'Escribir el documento completo. Al actualizar se exige expectedRevision y se eliminan eventos y estilos omitidos.',
+  'tool.run_script.desc': 'Ejecutar una función JavaScript aislada con la API ctx.',
 
   // Argumentos
-  'param.lang':
-    'Etiqueta de idioma BCP 47 para esta llamada; se recomienda pasar el idioma de conversación del usuario, por ejemplo es.',
+  'param.lang': 'Idioma de la conversación en formato BCP 47, por ejemplo es.',
   'param.path': 'Ruta del subtítulo dentro de la raíz (estilo POSIX).',
   'param.directory': 'Ruta del directorio dentro de la raíz (estilo POSIX).',
   'param.recursive': 'Recorrer subdirectorios de forma recursiva.',
   'param.limit': 'Número máximo de resultados devueltos.',
   'param.offset': 'Desplazamiento de la primera fila devuelta.',
   'param.includeTotal': 'Devolver el número total de filas coincidentes.',
-  'param.topic': 'Tema de ayuda; por defecto overview.',
-  'param.section': 'Sección de ayuda a devolver; por defecto all.',
+  'param.topic':
+    'Usa tools, tool:<name>, query u option:--<name>. Consulta el índice completo en overview.',
+  'param.section':
+    'Usa input u output para el esquema JSON completo, examples para un ejemplo y all para todos los detalles.',
   'param.select': 'Campos a proyectar (al menos uno); path siempre se incluye.',
   'param.where': 'AST JSON de la condición; si se omite, coincide con todos los eventos.',
   'param.orderBy':
@@ -124,19 +121,20 @@ export const es: Record<MessageKey, string> = {
   'option.--port.desc': 'Puerto de escucha; por defecto 7801.',
   'option.--read-only.desc':
     'Permite solo lectura, listado, consulta y renderizado; rechaza escrituras.',
-  'option.--token.desc': 'Exige Authorization: Bearer <token> en cada solicitud HTTP.',
+  'option.--token.desc':
+    'Exige Authorization: Bearer <token> en /mcp y, en modo serve, también en /help.',
   'option.--backup.desc': 'Crea una copia .bak junto al archivo antes de sobrescribirlo.',
   'option.--lang.desc': 'Idioma de respuesta por defecto; por defecto en.',
   'option.--max-events.desc':
     'Número máximo de eventos por archivo de subtítulos; por defecto 20000.',
   'option.--max-file-size.desc':
     'Tamaño máximo de un archivo de subtítulos en bytes; por defecto 67108864.',
-  'option.--no-script.desc': 'Desactiva run_script y lo elimina de tools/list.',
+  'option.--no-script.desc': 'Desactiva los scripts y oculta la herramienta.',
   'option.--script-timeout-ms.desc':
     'Tiempo límite real por script en ms; por defecto 2000, máximo 10000.',
   'option.--script-memory-mb.desc':
     'Límite de memoria por script en MiB; por defecto 32, máximo 256.',
-  'option.--no-render.desc': 'Desactiva render_preview y lo elimina de tools/list.',
+  'option.--no-render.desc': 'Desactiva la vista previa y oculta la herramienta.',
   'option.--render-max-width.desc':
     'Ancho máximo de la vista previa en píxeles; por defecto 1920, máximo 4096.',
   'option.--render-max-height.desc':
@@ -156,8 +154,7 @@ export const es: Record<MessageKey, string> = {
   'help.topic.overview.summary':
     'Descripción del servicio, herramientas, opciones CLI e índice de ayuda.',
   'help.topic.workflow.title': 'Flujo de trabajo',
-  'help.topic.workflow.summary':
-    'Flujos comunes de lectura, consulta, renderizado, escritura y scripts.',
+  'help.topic.workflow.summary': 'Pasos para usar las herramientas de subtítulos activas.',
   'help.topic.tools.title': 'Herramientas',
   'help.topic.tools.summary': 'Lista de todas las herramientas MCP y sus descripciones.',
   'help.topic.options.title': 'Opciones',
@@ -183,16 +180,17 @@ export const es: Record<MessageKey, string> = {
 
   // Cuerpo de la ayuda
   'help.hint':
-    'Si tienes dudas sobre una herramienta, argumento, campo, operador de consulta, opción de renderizado, API sandbox o error, llama primero a la herramienta help. CLI: subtitle-edit-mcp help; HTTP: GET /help.',
+    'help({"topic":"tools"}) lista las herramientas. Usa tool:<name> en topic para una herramienta, options para las opciones de la CLI u overview para el índice completo. Añade section="examples" para ver un ejemplo.',
   'help.overview.intro':
-    'subtitle-edit-mcp lee, consulta, renderiza y escribe archivos de subtítulos ASS y SRT locales mediante MCP HTTP sin estado (protocolo 2026-07-28).',
+    'Acceso a archivos ASS y SRT locales mediante HTTP MCP {version} sin estado.',
   'help.overview.commandsHeading': 'Comandos',
   'help.overview.toolsHeading': 'Herramientas',
-  'help.overview.optionsHeading': 'Opciones CLI',
   'help.overview.topicsHeading': 'Temas de ayuda',
   'help.overview.endpointHeading': 'Puntos de acceso',
   'help.workflow.steps':
-    '1. Ante cualquier duda, llama primero a help.\n2. Usa list_subtitles para encontrar archivos .ass y .srt bajo la raíz.\n3. Usa read_subtitle para obtener el documento completo y source.revision.\n4. Opcional: query_events para consultas dirigidas o run_script para procesamiento personalizado.\n5. Opcional: render_preview para capturar una marca de tiempo con fondo de color, imagen o vídeo.\n6. Edita el documento (semántica de documento completo; los eventos y estilos omitidos se eliminan).\n7. Llama a write_subtitle con expectedRevision; ante REVISION_CONFLICT, vuelve a leer y reintenta.',
+    'Busca archivos con list_subtitles. Filtra con query_events o lee todo el documento con read_subtitle.',
+  'help.workflow.write':
+    'Envía el documento completo a write_subtitle con expectedRevision igual a source.revision. Se eliminan los eventos y estilos omitidos. Vuelve a leer en caso de REVISION_CONFLICT.',
   'help.query.intro':
     'query_events solo acepta AST JSON; el texto SQL y la evaluación dinámica se rechazan. La raíz es un predicado o un nodo lógico con op "and", "or" o "not".',
   'help.query.fieldsHeading': 'Campos',
@@ -202,7 +200,6 @@ export const es: Record<MessageKey, string> = {
   'help.query.limitsHeading': 'Límites',
   'help.query.limits':
     'and/or máximo 32 entradas; profundidad 8; 64 nodos; in/notIn máximo 100 valores; cadena máximo 512 caracteres; orderBy máximo 3; limit de 1 a 500 (por defecto 50). Superar los límites de tamaño devuelve QUERY_TOO_COMPLEX. Se escanean como máximo 1000 archivos y 20000 eventos; truncated es true solo cuando se alcanza el límite de escaneo.',
-  'help.query.exampleHeading': 'Ejemplo',
   'help.render.modesHeading': 'Modos de captura',
   'help.render.modes':
     'full (predeterminado): fondo o fotograma de vídeo con subtítulos. background: solo fondo, sin analizar subtítulos. subtitles: solo subtítulos sobre lienzo transparente, sin fondo, solo png o webp.',
@@ -219,10 +216,10 @@ export const es: Record<MessageKey, string> = {
     'run_script evalúa una única expresión de función (ctx, args) => result en un nuevo subproceso aislado, sin acceso a sistema de archivos, red, procesos, módulos ni temporizadores; eval, Function y WebAssembly están prohibidos.',
   'help.script.ctxHeading': 'API ctx',
   'help.script.ctx':
-    'Todos los métodos de ctx son asíncronos y comparten los esquemas de las herramientas: help, listSubtitles, readSubtitle, queryEvents, renderPreview (entrega forzada a file), writeSubtitle. No existe ctx.runScript. Cada llamada revalida argumentos, rutas, revision y reglas de solo lectura; los resultados se copian en profundidad mediante JSON.',
+    'Los métodos asíncronos de ctx usan los esquemas y permisos de las herramientas. Están disponibles {methods}.',
   'help.script.limitsHeading': 'Límites y errores',
   'help.script.limits':
-    'Valores predeterminados: tiempo 2000 ms (máx. 10000), memoria 32 MiB (máx. 256), código 64 KiB, entrada y salida 1 MiB cada una, llamadas al host 100 (máx. 500). limits solo puede restringir los límites del servidor. Un error de negocio no capturado conserva su code; los demás fallos devuelven SCRIPT_ERROR.',
+    'Límites de {timeoutMs} ms, {memoryMb} MiB, 64 KiB de código y 1 MiB para args y para la salida. 100 llamadas al host por defecto, 500 como máximo. Los errores de herramientas sin capturar conservan su código. Los demás devuelven SCRIPT_ERROR.',
   'help.encoding.body':
     'Todo archivo sin BOM emite ENCODING_NO_BOM y se decodifica como UTF-8; un fallo de decodificación devuelve UNSUPPORTED_ENCODING con ENCODING_NO_BOM en details.warnings. Los archivos con BOM usan UTF-8, UTF-16LE o UTF-16BE según el BOM. Al sobrescribir se conservan la codificación, el BOM y el fin de línea originales; create: true crea siempre UTF-8 with BOM y LF.',
   'help.errors.intro':
@@ -246,13 +243,11 @@ export const es: Record<MessageKey, string> = {
     'El documento contiene las líneas sin procesar de scriptInfo, styles de 23 campos, events de 10 campos, attachments y unknownSections de solo lectura, y warnings. En documentos SRT, formats es null, scriptInfo, styles, attachments y unknownSections siempre están vacíos, los eventos son siempre dialogue con layer 0, style/name/effect vacíos, márgenes 0 y textos multilínea unidos con saltos de línea. source.revision es el sha256 de los bytes originales. La escritura sigue la semántica de documento completo con expectedRevision: en ASS, las líneas sin cambios conservan sus bytes originales, las modificadas se reserializan en su orden Format y las entidades nuevas se añaden a su sección; attachments, unknownSections y líneas omitidas nunca se modifican; en SRT, los cues sin cambios conservan sus líneas de tiempo y texto originales y la numeración siempre se renumera de 1 a N en el orden final.',
   'help.options.intro':
     'Uso: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
-  'help.tools.intro':
-    'Usa help(topic: "tool:<name>") para la documentación completa de argumentos, resultados, errores y ejemplos.',
+  'help.tools.intro': 'Usa topic="tool:<name>" con section="examples", "input" u "output".',
 
   // Instrucciones y resúmenes
   instructions:
-    'Este servidor lee y escribe archivos de subtítulos ASS y SRT locales y renderiza vistas previas en una marca de tiempo. Si tienes dudas sobre herramientas, argumentos, campos, sintaxis de consulta, opciones de renderizado, API sandbox o errores, llama primero a la herramienta help; CLI: subtitle-edit-mcp help; HTTP: GET /help. Idioma: el idioma de respuesta predeterminado es en. Deduce el idioma de conversación del usuario y pasa su etiqueta BCP 47 como argumento lang en cada llamada a herramienta (por ejemplo es) para que la ayuda, los resúmenes, las advertencias y los errores coincidan. Flujo de edición: list_subtitles -> read_subtitle para obtener revision -> editar documento -> write_subtitle con expectedRevision. La escritura es de documento completo: los eventos y estilos omitidos se eliminan. Flujo de vista previa: render_preview con path, timestampMs, viewport y, opcionalmente, fondo de imagen o vídeo.',
-  'summary.help': 'Ayuda sobre {topic} ({lang})',
+    'Consulta help con topic="tool:<name>" o "query". Indica el idioma de la conversación en lang.',
   'summary.list': 'Se encontraron {count} archivo(s) de subtítulos',
   'summary.read': '{path} leído: {events} evento(s), revision {revision}',
   'summary.query': 'Se devolvieron {returned} fila(s) de {files} archivo(s)',
@@ -271,6 +266,8 @@ export const es: Record<MessageKey, string> = {
   'cli.nonLoopbackRequiresToken': 'Una dirección de escucha no local exige --token',
   'cli.invalidOption': 'Valor no válido para {option}',
   'cli.serverStarted': 'subtitle-edit-mcp escucha en {url}',
+  'cli.relayPairing':
+    'Copia del terminal toda la línea que empieza por aegisub-mcp y pégala en la barra lateral MCP de Aegisub Web.',
   'cli.usage': 'Uso',
   'cli.commands': 'Comandos',
   'cli.helpTopicMissing': 'Tema de ayuda desconocido: {topic}',
@@ -296,9 +293,7 @@ export const es: Record<MessageKey, string> = {
   'help.heading.priority': 'Prioridad de idioma',
   'help.heading.matching': 'Reglas de coincidencia',
   'help.heading.scope': 'Alcance de la localización',
-  'help.table.parameter': 'Parámetro',
   'help.table.type': 'Tipo',
-  'help.table.required': 'Obligatorio',
   'help.table.description': 'Descripción',
   'help.table.option': 'Opción',
   'help.table.code': 'Código',
@@ -306,10 +301,9 @@ export const es: Record<MessageKey, string> = {
   'help.table.default': 'Predeterminado',
   'help.table.field': 'Campo',
   'help.table.topic': 'Tema',
-  'help.value.yes': 'sí',
-  'help.value.no': 'no',
   'help.value.none': 'No hay contenido adicional en esta sección.',
-  'help.tool.invocation': 'Invocación: tools/call {name} con los siguientes argumentos.',
+  'help.tool.schema':
+    '? indica un campo opcional. Pide el esquema JSON completo con section="input" u "output".',
 
   // Campos de consulta
   'help.field.path': 'Ruta relativa del archivo desde la raíz.',
@@ -336,6 +330,4 @@ export const es: Record<MessageKey, string> = {
   'help.field.string': 'cadena',
   'help.query.exampleNote':
     'Solapamiento temporal: startMs < rangeEnd AND endMs > rangeStart; contención completa: startMs >= rangeStart AND endMs <= rangeEnd.',
-  'help.render.exampleHeading': 'Ejemplo',
-  'help.script.exampleHeading': 'Ejemplo',
 }

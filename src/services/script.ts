@@ -6,6 +6,7 @@ import type { ErrorCode } from '../core/errors.ts'
 import { isInteger, isJsonValue, isPlainObject } from '../core/json.ts'
 import type { JsonValue } from '../core/json.ts'
 import type { Locale } from '../i18n/locales.ts'
+import { negotiateLocale } from '../i18n/locales.ts'
 import type { MessageKey } from '../i18n/messages.ts'
 import type { HelpService } from './help.ts'
 import type { RenderService } from './render.ts'
@@ -65,7 +66,7 @@ function hostCall(method, input) {
 }
 
 const ctx = {
-  help: function (input) { return hostCall('help', input) },
+  help: function (input = {}) { return hostCall('help', input) },
   listSubtitles: function (input) { return hostCall('listSubtitles', input) },
   readSubtitle: function (input) { return hostCall('readSubtitle', input) },
   queryEvents: function (input) { return hostCall('queryEvents', input) },
@@ -556,8 +557,10 @@ export class ScriptService {
     }
     switch (method) {
       case 'help': {
-        const result = await this.help.getHelp(withLocale(input), locale)
-        return JSON.stringify(result)
+        const lang = isPlainObject(input) && typeof input.lang === 'string' ? input.lang : undefined
+        return JSON.stringify(
+          this.help.getToolHelp(input, negotiateLocale(lang, undefined, locale)),
+        )
       }
       case 'listSubtitles': {
         const result = await this.subtitles.listSubtitles(withLocale(input))

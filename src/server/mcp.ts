@@ -4,19 +4,19 @@ import type { SerializedAppError } from '../core/errors.ts'
 import { hasOwn, isPlainObject } from '../core/json.ts'
 import type { Locale } from '../i18n/locales.ts'
 import { negotiateLocale } from '../i18n/locales.ts'
-import { t } from '../i18n/messages.ts'
 import type { ToolName } from '../tools/metadata.ts'
 import {
   buildInputSchema,
   buildOutputSchema,
   enabledTools,
+  serverInstructions,
   TOOL_ANNOTATIONS,
   TOOL_ORDER,
   toolDescription,
   toolTitle,
 } from '../tools/metadata.ts'
 import type { AppServices } from './app.ts'
-import { assignErrorHelpTopic, dispatchTool } from './dispatch.ts'
+import { assignErrorHelpTopic, dispatchTool, type ToolSuccessPayload } from './dispatch.ts'
 
 export const PROTOCOL_VERSION_META_KEY = 'io.modelcontextprotocol/protocolVersion'
 export const CLIENT_CAPABILITIES_META_KEY = 'io.modelcontextprotocol/clientCapabilities'
@@ -67,7 +67,7 @@ function jsonResponse(
   return { status, headers, body: JSON.stringify(payload) }
 }
 
-function rpcSuccess(
+export function rpcSuccess(
   id: JsonRpcId,
   result: unknown,
   options: { locale?: string } = {},
@@ -75,7 +75,7 @@ function rpcSuccess(
   return jsonResponse(200, { jsonrpc: '2.0', id, result }, options)
 }
 
-function rpcError(
+export function rpcError(
   status: number,
   id: JsonRpcId,
   error: JsonRpcErrorBody,
@@ -154,7 +154,7 @@ function buildToolsList(services: AppServices, locale: Locale): unknown[] {
   return enabledTools(config).map((tool) => ({
     name: tool,
     title: toolTitle(tool, locale),
-    description: toolDescription(tool, locale),
+    description: toolDescription(tool, locale, config),
     inputSchema: buildInputSchema(tool, locale, config),
     outputSchema: buildOutputSchema(tool),
     annotations: { ...TOOL_ANNOTATIONS[tool] },
@@ -170,12 +170,9 @@ function toolErrorResult(serialized: SerializedAppError): Record<string, unknown
   }
 }
 
-function toolSuccessResult(payload: {
-  summary: string
-  structuredContent: unknown
-  extraContent?: Array<{ type: string; [key: string]: unknown }>
-}): Record<string, unknown> {
-  const content: Array<Record<string, unknown>> = [{ type: 'text', text: payload.summary }]
+function toolSuccessResult(payload: ToolSuccessPayload): Record<string, unknown> {
+  const text = payload.summary ?? JSON.stringify(payload.structuredContent)
+  const content: Array<Record<string, unknown>> = [{ type: 'text', text }]
   if (payload.extraContent) content.push(...payload.extraContent)
   return {
     resultType: 'complete',
@@ -185,12 +182,12 @@ function toolSuccessResult(payload: {
   }
 }
 
-function handleDiscover(_services: AppServices, id: JsonRpcId, locale: Locale): ProtocolResponse {
+function handleDiscover(services: AppServices, id: JsonRpcId, locale: Locale): ProtocolResponse {
   const result = {
     resultType: 'complete',
     supportedVersions: [MCP_PROTOCOL_VERSION],
     capabilities: { tools: {} },
-    instructions: t(locale, 'instructions'),
+    instructions: serverInstructions(locale, services.config),
     ttlMs: CACHE_TTL_MS,
     cacheScope: 'private',
     _meta: serverInfoMeta(),
@@ -212,46 +209,12 @@ function handleToolsList(services: AppServices, id: JsonRpcId, locale: Locale): 
 async function handleToolCall(
   services: AppServices,
   id: JsonRpcId,
-  params: Record<string, unknown>,
+  tool: ToolName,
+  args: Record<string, unknown>,
   headers: HeaderMap,
   locale: Locale,
   rawLang: string | undefined,
 ): Promise<ProtocolResponse> {
-  const nameValue = params.name
-  if (typeof nameValue !== 'string') {
-    return rpcError(
-      200,
-      id,
-      { code: -32602, message: 'Invalid params: params.name must be a string' },
-      { locale },
-    )
-  }
-  if (!(TOOL_ORDER as string[]).includes(nameValue)) {
-    return rpcError(
-      200,
-      id,
-      { code: -32602, message: `Invalid params: unknown tool "${nameValue}"` },
-      { locale },
-    )
-  }
-  const tool = nameValue as ToolName
-  const rawArguments = params.arguments
-  let args: Record<string, unknown>
-  if (rawArguments === undefined) {
-    args = {}
-  } else if (isPlainObject(rawArguments)) {
-    args = rawArguments
-  } else {
-    args = {}
-    const error = new AppError('INVALID_ARGUMENT', {
-      field: 'arguments',
-      reason: 'must be an object',
-    })
-    assignErrorHelpTopic(tool, error)
-    const serialized = serializeError(error, locale)
-    return rpcSuccess(id, toolErrorResult(serialized), { locale })
-  }
-
   const config = services.config
   if (tool === 'render_preview' && !config.renderEnabled) {
     const error = new AppError('RENDER_DISABLED', {})
@@ -283,11 +246,21 @@ async function handleToolCall(
   }
 }
 
-export async function handleMcpPost(
+export const SESSION_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26']
+
+interface McpRequest {
+  id: JsonRpcId
+  method: string
+  params: Record<string, unknown>
+  legacy: boolean
+}
+
+/** Shared HTTP envelope checks. Only the standalone relay also accepts initialize-based clients. */
+export function parseMcpPost(
   headers: HeaderMap,
   rawBody: string,
-  services: AppServices,
-): Promise<ProtocolResponse> {
+  allowLegacy = false,
+): ProtocolResponse | McpRequest {
   const contentType = getHeader(headers, 'content-type')
   if (!contentType || !/^application\/json\b/i.test(contentType.trim())) {
     return rpcError(400, null, {
@@ -332,6 +305,19 @@ export async function handleMcpPost(
 
   const headerVersionRaw = getHeader(headers, 'mcp-protocol-version')
   const headerVersion = headerVersionRaw === undefined ? undefined : stripOws(headerVersionRaw)
+
+  if (
+    allowLegacy &&
+    (!headerVersion || SESSION_PROTOCOLS.includes(headerVersion)) &&
+    !getHeader(headers, 'mcp-method') &&
+    !getHeader(headers, 'mcp-name') &&
+    !(isPlainObject(params?._meta) && hasOwn(params._meta, PROTOCOL_VERSION_META_KEY))
+  ) {
+    if (!idPresent) return { status: 202, headers: {}, body: null }
+    if (paramsRaw !== undefined && !params)
+      return rpcError(200, id, { code: -32602, message: 'Invalid params' })
+    return { id, method, params: params ?? {}, legacy: true }
+  }
 
   // Headers must be self-consistent; parse-time checks happen before method routing.
   if (headerVersion === undefined) {
@@ -466,12 +452,31 @@ export async function handleMcpPost(
         `the body carries params.name="${toolName}" but the Mcp-Name header names "${decoded}"`,
       )
     }
+  }
+  return { id, method, params: params ?? {}, legacy: false }
+}
 
+export async function handleMcpPost(
+  headers: HeaderMap,
+  rawBody: string,
+  services: AppServices,
+): Promise<ProtocolResponse> {
+  const request = parseMcpPost(headers, rawBody)
+  if ('status' in request) return request
+  const { id, method, params } = request
+  if (method === 'tools/call') {
+    const toolName = params.name as string
     const acceptLanguage = getHeader(headers, 'accept-language')
-    const rawArgs = params.arguments
+    const rawArgs = params.arguments === undefined ? {} : params.arguments
+    if (!isPlainObject(rawArgs)) {
+      return rpcError(200, id, {
+        code: -32602,
+        message: 'Invalid params: params.arguments must be an object',
+      })
+    }
     let langError: AppError | null = null
     let explicitLang: string | undefined
-    if (isPlainObject(rawArgs) && hasOwn(rawArgs, 'lang')) {
+    if (hasOwn(rawArgs, 'lang')) {
       if (typeof rawArgs.lang !== 'string') {
         langError = new AppError('INVALID_ARGUMENT', { field: 'lang', reason: 'must be a string' })
       } else {
@@ -498,7 +503,7 @@ export async function handleMcpPost(
       const serialized = serializeError(langError, locale, explicitLang)
       return rpcSuccess(id, toolErrorResult(serialized), { locale })
     }
-    return handleToolCall(services, id, params, headers, locale, explicitLang)
+    return handleToolCall(services, id, tool, rawArgs, headers, locale, explicitLang)
   }
 
   if (method === 'server/discover') {

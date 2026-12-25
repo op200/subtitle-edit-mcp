@@ -14,6 +14,11 @@ import type { Locale } from '../i18n/locales.ts'
 import type { MessageKey } from '../i18n/messages.ts'
 import { t } from '../i18n/messages.ts'
 
+/**
+ * MCP 工具文档面向 AI，应保持精简。描述只写用途、必要约束和易错点。
+ * 默认帮助提供短导航，完整参数、返回值和最小示例按主题查询，避免复述 Schema 或重复指令。
+ * 修改文档后检查实际返回长度和示例有效性。
+ */
 export type ToolName =
   | 'help'
   | 'list_subtitles'
@@ -78,85 +83,6 @@ export const TOOL_ANNOTATIONS: Record<ToolName, ToolAnnotations> = {
     idempotentHint: false,
     openWorldHint: false,
   },
-}
-
-export interface ParamMeta {
-  name: string
-  type: string
-  required: boolean
-  descriptionKey: MessageKey
-}
-
-const LANG_PARAM: ParamMeta = {
-  name: 'lang',
-  type: 'string',
-  required: false,
-  descriptionKey: 'param.lang',
-}
-
-export const TOOL_PARAMS: Record<ToolName, ParamMeta[]> = {
-  help: [
-    { name: 'topic', type: 'string', required: false, descriptionKey: 'param.topic' },
-    { name: 'section', type: 'string', required: false, descriptionKey: 'param.section' },
-    LANG_PARAM,
-  ],
-  list_subtitles: [
-    { name: 'directory', type: 'string', required: false, descriptionKey: 'param.directory' },
-    { name: 'recursive', type: 'boolean', required: false, descriptionKey: 'param.recursive' },
-    { name: 'limit', type: 'integer', required: false, descriptionKey: 'param.limit' },
-    LANG_PARAM,
-  ],
-  read_subtitle: [
-    { name: 'path', type: 'string', required: true, descriptionKey: 'param.path' },
-    LANG_PARAM,
-  ],
-  query_events: [
-    { name: 'path', type: 'string', required: false, descriptionKey: 'param.pathQuery' },
-    { name: 'directory', type: 'string', required: false, descriptionKey: 'param.directoryQuery' },
-    { name: 'recursive', type: 'boolean', required: false, descriptionKey: 'param.recursive' },
-    { name: 'select', type: 'array<string>', required: false, descriptionKey: 'param.select' },
-    { name: 'where', type: 'object', required: false, descriptionKey: 'param.where' },
-    { name: 'orderBy', type: 'array<object>', required: false, descriptionKey: 'param.orderBy' },
-    { name: 'limit', type: 'integer', required: false, descriptionKey: 'param.limit' },
-    { name: 'offset', type: 'integer', required: false, descriptionKey: 'param.offset' },
-    {
-      name: 'includeTotal',
-      type: 'boolean',
-      required: false,
-      descriptionKey: 'param.includeTotal',
-    },
-    LANG_PARAM,
-  ],
-  render_preview: [
-    { name: 'path', type: 'string', required: true, descriptionKey: 'param.path' },
-    { name: 'timestampMs', type: 'integer', required: true, descriptionKey: 'param.timestampMs' },
-    { name: 'viewport', type: 'object', required: true, descriptionKey: 'param.viewport' },
-    { name: 'mode', type: 'string', required: false, descriptionKey: 'param.mode' },
-    { name: 'background', type: 'object', required: false, descriptionKey: 'param.background' },
-    { name: 'browserPath', type: 'string', required: false, descriptionKey: 'param.browserPath' },
-    { name: 'format', type: 'string', required: false, descriptionKey: 'param.format' },
-    { name: 'quality', type: 'number', required: false, descriptionKey: 'param.quality' },
-    { name: 'delivery', type: 'string', required: false, descriptionKey: 'param.delivery' },
-    LANG_PARAM,
-  ],
-  write_subtitle: [
-    { name: 'path', type: 'string', required: true, descriptionKey: 'param.path' },
-    { name: 'document', type: 'object', required: true, descriptionKey: 'param.document' },
-    {
-      name: 'expectedRevision',
-      type: 'string',
-      required: false,
-      descriptionKey: 'param.expectedRevision',
-    },
-    { name: 'create', type: 'boolean', required: false, descriptionKey: 'param.create' },
-    LANG_PARAM,
-  ],
-  run_script: [
-    { name: 'code', type: 'string', required: true, descriptionKey: 'param.code' },
-    { name: 'args', type: 'any', required: false, descriptionKey: 'param.args' },
-    { name: 'limits', type: 'object', required: false, descriptionKey: 'param.limits' },
-    LANG_PARAM,
-  ],
 }
 
 export const TOOL_ERRORS: Record<ToolName, ErrorCode[]> = {
@@ -242,58 +168,38 @@ export const TOOL_RELATED: Record<ToolName, string[]> = {
   run_script: ['script', 'tool:query_events', 'tool:write_subtitle'],
 }
 
-export const TOOL_EXAMPLES: Record<ToolName, string> = {
-  help: JSON.stringify({ topic: 'query', section: 'all', lang: 'zh-Hans-CN' }, null, 2),
-  list_subtitles: JSON.stringify({ directory: '.', recursive: true, limit: 200 }, null, 2),
-  read_subtitle: JSON.stringify({ path: 'ep01.ass', lang: 'zh-Hans-CN' }, null, 2),
-  query_events: JSON.stringify(
-    {
-      path: 'ep01.ass',
-      select: ['id', 'startMs', 'endMs', 'style', 'plainText'],
-      where: {
-        op: 'and',
-        items: [
-          { field: 'plainText', op: 'contains', value: 'hello', caseSensitive: false },
-          { field: 'startMs', op: 'lt', value: 120000 },
-          { field: 'endMs', op: 'gt', value: 60000 },
-        ],
-      },
-      orderBy: [{ field: 'startMs', direction: 'asc' }],
-      limit: 100,
+type RenderLimits = Pick<ServerConfig, 'renderMaxWidth' | 'renderMaxHeight'>
+
+const EXAMPLES: Record<Exclude<ToolName, 'render_preview'>, object> = {
+  help: { topic: 'tool:query_events', section: 'examples' },
+  list_subtitles: { directory: '.', limit: 10 },
+  read_subtitle: { path: 'ep01.ass' },
+  query_events: {
+    path: 'ep01.ass',
+    select: ['id', 'plainText'],
+    where: { field: 'plainText', op: 'contains', value: 'hello' },
+  },
+  write_subtitle: {
+    path: 'new.ass',
+    create: true,
+    document: { schemaVersion: 1, scriptInfo: ['ScriptType: v4.00+'], styles: [], events: [] },
+  },
+  run_script: {
+    code: 'async (ctx, args) => (await ctx.queryEvents(args)).rows.length',
+    args: { path: 'ep01.ass', limit: 10 },
+  },
+}
+
+export function toolExample(tool: ToolName, config: RenderLimits): string {
+  if (tool !== 'render_preview') return JSON.stringify(EXAMPLES[tool])
+  return JSON.stringify({
+    path: 'ep01.ass',
+    timestampMs: 1000,
+    viewport: {
+      width: Math.min(640, config.renderMaxWidth),
+      height: Math.min(360, config.renderMaxHeight),
     },
-    null,
-    2,
-  ),
-  render_preview: JSON.stringify(
-    {
-      path: 'ep01.ass',
-      timestampMs: 120000,
-      viewport: { width: 1280, height: 720 },
-      mode: 'full',
-      background: { type: 'video', path: 'ep01.mp4', fit: 'contain' },
-      format: 'png',
-      delivery: 'auto',
-    },
-    null,
-    2,
-  ),
-  write_subtitle: JSON.stringify(
-    {
-      path: 'ep01.ass',
-      expectedRevision: 'sha256:...',
-      document: { schemaVersion: 1, scriptInfo: ['ScriptType: v4.00+'], styles: [], events: [] },
-    },
-    null,
-    2,
-  ),
-  run_script: JSON.stringify(
-    {
-      code: 'async (ctx, args) => (await ctx.queryEvents(args)).rows.length',
-      args: { path: 'ep01.ass', limit: 10 },
-    },
-    null,
-    2,
-  ),
+  })
 }
 
 export interface CliOptionMeta {
@@ -522,7 +428,7 @@ function queryExprSchema(): Record<string, unknown> {
 export function buildInputSchema(
   tool: ToolName,
   locale: Locale,
-  config: ServerConfig,
+  config: RenderLimits,
 ): Record<string, unknown> {
   const descriptions = new Map<MessageKey, string>()
   const desc = (key: MessageKey): string => {
@@ -1186,6 +1092,38 @@ export function toolTitle(tool: ToolName, locale: Locale): string {
   return t(locale, `tool.${tool}.title` as MessageKey)
 }
 
-export function toolDescription(tool: ToolName, locale: Locale): string {
+// Keep discovery descriptions to one action and essential constraints. Put details in help.
+export function toolDescription(
+  tool: ToolName,
+  locale: Locale,
+  config?: Pick<ServerConfig, 'readOnly'>,
+): string {
+  if (tool === 'write_subtitle' && config?.readOnly) return t(locale, 'error.READ_ONLY')
   return t(locale, `tool.${tool}.desc` as MessageKey)
+}
+
+export function workflowSteps(
+  locale: Locale,
+  config: Pick<ServerConfig, 'renderEnabled' | 'scriptEnabled' | 'readOnly'>,
+): string {
+  return [
+    t(locale, 'help.workflow.steps'),
+    t(locale, config.readOnly ? 'error.READ_ONLY' : 'help.workflow.write'),
+    ...enabledTools(config)
+      .filter((tool) => tool === 'render_preview' || tool === 'run_script')
+      .map((tool) => `- ${tool} — ${toolDescription(tool, locale)}`),
+  ].join('\n')
+}
+
+export function serverInstructions(
+  locale: Locale,
+  config: Pick<ServerConfig, 'renderEnabled' | 'scriptEnabled' | 'readOnly'>,
+): string {
+  const lines = [
+    t(locale, 'instructions'),
+    t(locale, config.readOnly ? 'error.READ_ONLY' : 'help.workflow.write'),
+  ]
+  if (config.renderEnabled) lines.push('render_preview → help({"topic":"render"})')
+  if (config.scriptEnabled) lines.push('run_script → help({"topic":"script"})')
+  return lines.join('\n')
 }

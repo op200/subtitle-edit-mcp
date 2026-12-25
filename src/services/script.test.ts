@@ -95,6 +95,24 @@ describe('run_script', () => {
     expect(result.hostCalls).toBe(4)
   })
 
+  it('uses the same short navigation in ctx.help as in the MCP tool', async () => {
+    const { result } = await services.script.runScript(
+      {
+        code: "async ctx => [await ctx.help(), await ctx.help({}), await ctx.help({lang:'zh-CN'})]",
+      },
+      'en',
+    )
+    const brief = services.help.getToolHelp({}, 'en')
+    expect(brief).not.toHaveProperty('topics')
+    expect(result).toEqual([brief, brief, services.help.getToolHelp({}, 'zh-Hans-CN')])
+  })
+
+  it.each(['null', '{lang:2}'])('rejects invalid ctx.help(%s) arguments', async (input) => {
+    await expect(
+      services.script.runScript({ code: `async ctx => ctx.help(${input})` }, 'en'),
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+  })
+
   it('removes host globals and blocks module loading', async () => {
     const result = await services.script.runScript(
       {

@@ -62,32 +62,28 @@ export const ru: Record<MessageKey, string> = {
   'tool.run_script.title': 'Запуск скрипта',
 
   // Описания инструментов
-  'tool.help.desc':
-    'Возвращает встроенную справку по инструментам, аргументам, опциям CLI, синтаксису запросов, рендерингу и песочнице. При любых сомнениях сначала вызывайте этот инструмент.',
-  'tool.list_subtitles.desc':
-    'Перечисляет файлы субтитров ASS и SRT в корневом каталоге. Если аргументы неясны, вызовите help с topic "tool:list_subtitles".',
-  'tool.read_subtitle.desc':
-    'Читает и разбирает полный документ ASS или SRT вместе с revision. Если структура ответа неясна, вызовите help с topic "tool:read_subtitle".',
-  'tool.query_events.desc':
-    'Запрашивает события субтитров через структурированный JSON AST: ключевые слова, фильтры по полям, временные диапазоны и логические операторы. Если поля или операторы неясны, вызовите help с topic "query".',
+  'tool.help.desc': 'Получить справку по tool:<name>, синтаксису запросов или параметрам CLI.',
+  'tool.list_subtitles.desc': 'Вывести список файлов ASS и SRT в корневом каталоге и ниже.',
+  'tool.read_subtitle.desc': 'Прочитать весь документ и его версию source.revision.',
+  'tool.query_events.desc': 'Фильтровать и сортировать события по тексту, времени и другим полям.',
   'tool.render_preview.desc':
-    'Рендерит снимок предпросмотра ASS или SRT на указанной метке времени с фоном-цветом, изображением или видео в режимах full, background и subtitles. Если аргументы или доставка изображения неясны, вызовите help с topic "render".',
+    'Создать кадр на заданный момент. Фоном может быть цвет, изображение или видео.',
   'tool.write_subtitle.desc':
-    'Записывает полный документ на диск с контролем конкурентности expectedRevision и минимальным изменением строк. Если поля или семантика записи неясны, вызовите help с topic "tool:write_subtitle".',
-  'tool.run_script.desc':
-    'Выполняет одну функцию JavaScript в изолированной песочнице с управляемым API ctx для запросов, обработки и записи. Если API песочницы или ограничения неясны, вызовите help с topic "script".',
+    'Записать документ целиком. Обновление требует expectedRevision и удаляет пропущенные события и стили.',
+  'tool.run_script.desc': 'Выполнить одну функцию JavaScript в песочнице с API ctx.',
 
   // Аргументы
-  'param.lang':
-    'Тег языка BCP 47 для этого вызова; рекомендуется передавать язык диалога пользователя, например ru.',
+  'param.lang': 'Язык диалога в формате BCP 47, например ru.',
   'param.path': 'Путь к субтитрам внутри корня (в стиле POSIX).',
   'param.directory': 'Путь к каталогу внутри корня (в стиле POSIX).',
   'param.recursive': 'Рекурсивно обходить подкаталоги.',
   'param.limit': 'Максимальное число возвращаемых результатов.',
   'param.offset': 'Смещение первой возвращаемой строки.',
   'param.includeTotal': 'Возвращать общее число подходящих строк.',
-  'param.topic': 'Тема справки; по умолчанию overview.',
-  'param.section': 'Раздел справки для возврата; по умолчанию all.',
+  'param.topic':
+    'Укажите tools, tool:<name>, query или option:--<name>. Полный список тем доступен в overview.',
+  'param.section':
+    'Укажите input или output для полной схемы JSON, examples для примера, all для всех разделов.',
   'param.select': 'Поля для проекции (не менее одного); path всегда включается.',
   'param.where': 'JSON AST условия; если не указан, подходят все события.',
   'param.orderBy':
@@ -124,19 +120,20 @@ export const ru: Record<MessageKey, string> = {
   'option.--port.desc': 'Порт прослушивания; по умолчанию 7801.',
   'option.--read-only.desc':
     'Разрешает только чтение, список, запросы и рендеринг; запрещает запись.',
-  'option.--token.desc': 'Требует заголовок Authorization: Bearer <token> в каждом HTTP-запросе.',
+  'option.--token.desc':
+    'Требует заголовок Authorization: Bearer <token> для /mcp, а в режиме serve также для /help.',
   'option.--backup.desc': 'Создаёт резервную копию .bak рядом с файлом перед перезаписью.',
   'option.--lang.desc': 'Язык ответов по умолчанию; по умолчанию en.',
   'option.--max-events.desc':
     'Максимальное число событий в одном файле субтитров; по умолчанию 20000.',
   'option.--max-file-size.desc':
     'Максимальный размер файла субтитров в байтах; по умолчанию 67108864.',
-  'option.--no-script.desc': 'Отключает run_script и убирает его из tools/list.',
+  'option.--no-script.desc': 'Отключить скрипты и скрыть инструмент.',
   'option.--script-timeout-ms.desc':
     'Ограничение времени выполнения скрипта в мс; по умолчанию 2000, максимум 10000.',
   'option.--script-memory-mb.desc':
     'Ограничение памяти скрипта в MiB; по умолчанию 32, максимум 256.',
-  'option.--no-render.desc': 'Отключает render_preview и убирает его из tools/list.',
+  'option.--no-render.desc': 'Отключить предпросмотр и скрыть инструмент.',
   'option.--render-max-width.desc':
     'Максимальная ширина предпросмотра в пикселях; по умолчанию 1920, максимум 4096.',
   'option.--render-max-height.desc':
@@ -155,8 +152,7 @@ export const ru: Record<MessageKey, string> = {
   'help.topic.overview.title': 'Обзор',
   'help.topic.overview.summary': 'Обзор сервиса, инструменты, опции CLI и указатель справки.',
   'help.topic.workflow.title': 'Рабочий процесс',
-  'help.topic.workflow.summary':
-    'Типичные сценарии чтения, запроса, рендеринга, записи и скриптов.',
+  'help.topic.workflow.summary': 'Как использовать доступные инструменты для субтитров.',
   'help.topic.tools.title': 'Инструменты',
   'help.topic.tools.summary': 'Список всех инструментов MCP с описаниями.',
   'help.topic.options.title': 'Опции',
@@ -181,16 +177,17 @@ export const ru: Record<MessageKey, string> = {
 
   // Тексты справки
   'help.hint':
-    'Если что-то неясно по инструменту, аргументу, полю, оператору запроса, опции рендеринга, API песочницы или ошибке, сначала вызовите инструмент help. CLI: subtitle-edit-mcp help; HTTP: GET /help.',
+    'help({"topic":"tools"}) выводит список инструментов. Укажите в topic значение tool:<name> для справки об инструменте, options для параметров CLI или overview для полного указателя. Для примера добавьте section="examples".',
   'help.overview.intro':
-    'subtitle-edit-mcp читает, запрашивает, рендерит и записывает локальные файлы субтитров ASS и SRT через HTTP MCP без сохранения состояния (протокол 2026-07-28).',
+    'Доступ к локальным файлам ASS и SRT через HTTP MCP {version} без сохранения состояния.',
   'help.overview.commandsHeading': 'Команды',
   'help.overview.toolsHeading': 'Инструменты',
-  'help.overview.optionsHeading': 'Опции CLI',
   'help.overview.topicsHeading': 'Темы справки',
   'help.overview.endpointHeading': 'Конечные точки',
   'help.workflow.steps':
-    '1. При любых сомнениях сначала вызовите help.\n2. С помощью list_subtitles найдите файлы .ass и .srt в корне.\n3. С помощью read_subtitle получите полный документ и source.revision.\n4. При необходимости используйте query_events для точечных запросов или run_script для собственной обработки.\n5. При необходимости используйте render_preview для снимка на метке времени (фон: цвет, изображение или видео).\n6. Измените документ (семантика полного документа: опущенные события и стили удаляются).\n7. Вызовите write_subtitle с expectedRevision; при REVISION_CONFLICT перечитайте файл и повторите.',
+    'Найдите файлы через list_subtitles. Отфильтруйте события через query_events или прочтите весь документ через read_subtitle.',
+  'help.workflow.write':
+    'Передайте в write_subtitle весь документ и задайте expectedRevision равным source.revision. Пропущенные события и стили удаляются. При REVISION_CONFLICT прочитайте файл заново.',
   'help.query.intro':
     'query_events принимает только JSON AST; SQL-текст и динамическое вычисление отклоняются. Корень — это предикат или логический узел с op "and", "or" или "not".',
   'help.query.fieldsHeading': 'Поля',
@@ -200,7 +197,6 @@ export const ru: Record<MessageKey, string> = {
   'help.query.limitsHeading': 'Ограничения',
   'help.query.limits':
     'and/or — не более 32 элементов; глубина 8; всего 64 узла; in/notIn — до 100 значений; строка — до 512 символов; orderBy — до 3 пунктов; limit — от 1 до 500 (по умолчанию 50). Нарушение ограничений размера возвращает QUERY_TOO_COMPLEX. Сканируется не более 1000 файлов и 20000 событий; truncated равен true только при достижении предела сканирования.',
-  'help.query.exampleHeading': 'Пример',
   'help.render.modesHeading': 'Режимы захвата',
   'help.render.modes':
     'full (по умолчанию): фон или кадр видео с субтитрами. background: только фон, субтитры не разбираются. subtitles: только субтитры на прозрачном холсте, без фона, только png или webp.',
@@ -217,10 +213,10 @@ export const ru: Record<MessageKey, string> = {
     'run_script вычисляет одно выражение функции (ctx, args) => result в новом изолированном подпроцессе без доступа к файловой системе, сети, процессам, модулям и таймерам; eval, Function и WebAssembly запрещены.',
   'help.script.ctxHeading': 'API ctx',
   'help.script.ctx':
-    'Все методы ctx асинхронны и используют схемы инструментов: help, listSubtitles, readSubtitle, queryEvents, renderPreview (доставка принудительно file), writeSubtitle. ctx.runScript отсутствует. Каждый вызов заново проверяет аргументы, пути, revision и правила только чтения; результаты передаются глубокой копией через JSON.',
+    'Асинхронные методы ctx используют схемы и права доступа инструментов. Доступны {methods}.',
   'help.script.limitsHeading': 'Ограничения и ошибки',
   'help.script.limits':
-    'По умолчанию: таймаут 2000 мс (макс. 10000), память 32 MiB (макс. 256), код 64 KiB, вход и выход по 1 MiB, вызовы хоста 100 (макс. 500). limits может только ужесточать ограничения сервера. Непойманная бизнес-ошибка сохраняет свой code; остальные сбои дают SCRIPT_ERROR.',
+    'Ограничения составляют {timeoutMs} мс, {memoryMb} МиБ, 64 КиБ кода и по 1 МиБ для args и вывода. По умолчанию 100 вызовов хоста, максимум 500. Неперехваченные ошибки инструментов сохраняют свой код. Остальные возвращают SCRIPT_ERROR.',
   'help.encoding.body':
     'Любой файл без BOM выдаёт ENCODING_NO_BOM и декодируется как UTF-8; ошибка декодирования возвращает UNSUPPORTED_ENCODING с ENCODING_NO_BOM в details.warnings. Файлы с BOM используют UTF-8, UTF-16LE или UTF-16BE по BOM. При перезаписи сохраняются исходная кодировка, BOM и переводы строк; create: true всегда создаёт UTF-8 with BOM и LF.',
   'help.errors.intro':
@@ -244,13 +240,10 @@ export const ru: Record<MessageKey, string> = {
     'Документ содержит необработанные строки scriptInfo, styles из 23 полей, events из 10 полей, доступные только для чтения attachments и unknownSections, а также warnings. В SRT-документах formats равно null, scriptInfo, styles, attachments и unknownSections всегда пусты, события всегда dialogue с layer 0, пустыми style/name/effect, нулевыми полями и многострочным текстом через переводы строк. source.revision — это sha256 исходных байтов файла. Запись следует семантике полного документа с expectedRevision: в ASS неизменённые строки сохраняют исходные байты, изменённые строки сериализуются заново в порядке Format, новые сущности добавляются в свой раздел; attachments, unknownSections и пропущенные строки никогда не изменяются; в SRT неизменённые cue сохраняют исходные строки времени и текста, а нумерация всегда пересчитывается от 1 до N в итоговом порядке.',
   'help.options.intro':
     'Использование: subtitle-edit-mcp [serve] --root <dir> [options]; subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]; subtitle-edit-mcp --help; subtitle-edit-mcp --version.',
-  'help.tools.intro':
-    'Полную документацию по аргументам, результатам, ошибкам и примерам смотрите в help(topic: "tool:<name>").',
+  'help.tools.intro': 'Укажите topic="tool:<name>" и section="examples", "input" или "output".',
 
   // Инструкции и сводки
-  instructions:
-    'Этот сервер читает и записывает локальные файлы субтитров ASS и SRT, а также рендерит снимки предпросмотра на заданной метке времени. Если что-то неясно по инструментам, аргументам, полям, синтаксису запросов, опциям рендеринга, API песочницы или обработке ошибок, сначала вызовите инструмент help; CLI: subtitle-edit-mcp help; HTTP: GET /help. Язык: язык ответов по умолчанию — en. Определите язык диалога пользователя и передавайте его тег BCP 47 в аргументе lang при каждом вызове инструмента (например, ru), чтобы справка, сводки, предупреждения и ошибки совпадали с языком диалога. Сценарий редактирования: list_subtitles -> read_subtitle для получения revision -> изменение документа -> write_subtitle с expectedRevision. Запись использует семантику полного документа: опущенные события и стили удаляются. Сценарий предпросмотра: render_preview с path, timestampMs, viewport и при необходимости фоном-изображением или видео.',
-  'summary.help': 'Справка по {topic} ({lang})',
+  instructions: 'Вызовите help с topic="tool:<name>" или "query". Укажите язык диалога в lang.',
   'summary.list': 'Найдено файлов субтитров: {count}',
   'summary.read': 'Прочитано {path}: событий {events}, revision {revision}',
   'summary.query': 'Возвращено строк: {returned} из файлов: {files}',
@@ -269,6 +262,8 @@ export const ru: Record<MessageKey, string> = {
   'cli.nonLoopbackRequiresToken': 'Для нелокального адреса прослушивания требуется --token',
   'cli.invalidOption': 'Недопустимое значение {option}',
   'cli.serverStarted': 'subtitle-edit-mcp слушает {url}',
+  'cli.relayPairing':
+    'Скопируйте из терминала всю строку, которая начинается с aegisub-mcp, и вставьте её в боковую панель MCP в Aegisub Web.',
   'cli.usage': 'Использование',
   'cli.commands': 'Команды',
   'cli.helpTopicMissing': 'Неизвестная тема справки: {topic}',
@@ -294,9 +289,7 @@ export const ru: Record<MessageKey, string> = {
   'help.heading.priority': 'Приоритет языков',
   'help.heading.matching': 'Правила сопоставления',
   'help.heading.scope': 'Область локализации',
-  'help.table.parameter': 'Параметр',
   'help.table.type': 'Тип',
-  'help.table.required': 'Обязательный',
   'help.table.description': 'Описание',
   'help.table.option': 'Опция',
   'help.table.code': 'Код',
@@ -304,10 +297,9 @@ export const ru: Record<MessageKey, string> = {
   'help.table.default': 'По умолчанию',
   'help.table.field': 'Поле',
   'help.table.topic': 'Тема',
-  'help.value.yes': 'да',
-  'help.value.no': 'нет',
   'help.value.none': 'В этом разделе нет дополнительных сведений.',
-  'help.tool.invocation': 'Вызов: tools/call {name} со следующими аргументами.',
+  'help.tool.schema':
+    '? обозначает необязательное поле. Для полной схемы JSON укажите section="input" или "output".',
 
   // Поля запроса
   'help.field.path': 'Относительный путь к файлу от корня.',
@@ -334,6 +326,4 @@ export const ru: Record<MessageKey, string> = {
   'help.field.string': 'строка',
   'help.query.exampleNote':
     'Пересечение интервалов: startMs < rangeEnd AND endMs > rangeStart; полное вхождение: startMs >= rangeStart AND endMs <= rangeEnd.',
-  'help.render.exampleHeading': 'Пример',
-  'help.script.exampleHeading': 'Пример',
 }

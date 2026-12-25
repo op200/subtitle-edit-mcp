@@ -384,6 +384,11 @@ describe('HTTP endpoints', () => {
     expect(markdown.headers.get('content-language')).toBe('en')
     expect(markdown.text.startsWith('# ')).toBe(true)
 
+    const tools = await httpRequest(main.baseUrl, '/help?topic=tools', {
+      headers: { ...auth, Accept: 'text/markdown' },
+    })
+    expect(tools.text).toMatch(/tool:query_events — .+/)
+
     const acceptLang = await httpRequest(main.baseUrl, '/help?topic=query', {
       headers: { ...auth, 'Accept-Language': 'ja' },
     })
@@ -416,7 +421,10 @@ describe('HTTP endpoints', () => {
       headers: auth,
     })
     expect(badSection.status).toBe(400)
-    expect(getJson(badSection).code).toBe('INVALID_ARGUMENT')
+    expect(getJson(badSection)).toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      details: { help: { tool: 'help', arguments: { topic: 'tool:help' } } },
+    })
   })
 
   it('serves signed render artifacts without auth and rejects invalid signatures', async () => {
@@ -506,7 +514,7 @@ describe('MCP protocol', () => {
     for (const tool of tools) {
       expect(typeof tool.title).toBe('string')
       expect(typeof tool.description).toBe('string')
-      expect((tool.description as string).toLowerCase()).toContain('help')
+      expect((tool.description as string).trim()).not.toBe('')
       const inputSchema = tool.inputSchema as Record<string, unknown>
       expect(inputSchema.type).toBe('object')
       const properties = inputSchema.properties
@@ -518,6 +526,7 @@ describe('MCP protocol', () => {
       expect(Array.isArray(tool.annotations)).toBe(false)
     }
     const byName = new Map(tools.map((tool) => [tool.name as string, tool]))
+    expect(byName.get('help')?.description).toContain('tool:')
     const queryTool = byName.get('query_events')
     const readTool = byName.get('read_subtitle')
     if (!queryTool || !readTool) throw new Error('missing expected tools')
@@ -789,6 +798,40 @@ describe('MCP protocol', () => {
 })
 
 describe('MCP tools/call', () => {
+  it('returns short navigation by default and a full index on explicit request', async () => {
+    const result = getRpcResult(await rpcRequest(main, 'tools/call', { name: 'help' }))
+    const guide = toolStructured(result)
+    expect(guide.topic).toBe('overview')
+    expect(guide.topics).toBeUndefined()
+    expect(guide.content).toContain('tool:')
+    expect(JSON.stringify(guide).length).toBeLessThan(1500)
+    expect(result.content).toEqual([{ type: 'text', text: JSON.stringify(guide) }])
+    const index = getRpcResult(await callTool(main, 'help', { topic: 'overview' }))
+    expect(toolStructured(index).topics).toContainEqual(
+      expect.objectContaining({ id: 'tool:help' }),
+    )
+  })
+
+  it.each([null, [], 0, 'wrong'])(
+    'rejects malformed tools/call arguments %j before execution',
+    async (args) => {
+      const badArgs = await rpcRequest(main, 'tools/call', { name: 'help', arguments: args })
+      expect(getRpcError(badArgs).code).toBe(-32602)
+      expect(getJson(badArgs)).not.toHaveProperty('result')
+    },
+  )
+
+  it('returns tool errors for invalid help parameters inside valid requests', async () => {
+    for (const args of [{ section: 'bogus' }, { topic: 42 }]) {
+      const result = getRpcResult(await callTool(main, 'help', args))
+      expect(result.isError).toBe(true)
+      expect(parseToolError(result)).toMatchObject({
+        code: 'INVALID_ARGUMENT',
+        details: { help: { tool: 'help', arguments: { topic: 'tool:help' } } },
+      })
+    }
+  })
+
   it('returns localized help content with topic and section', async () => {
     const response = await callTool(main, 'help', {
       topic: 'tool:query_events',
@@ -805,9 +848,7 @@ describe('MCP tools/call', () => {
     expect(structured.lang).toBe('zh-Hans-CN')
     expect(typeof structured.content).toBe('string')
     expect((structured.content as string).length).toBeGreaterThan(20)
-    const content = result.content as Array<Record<string, unknown>>
-    expect(content).toHaveLength(1)
-    expect(content[0]?.type).toBe('text')
+    expect(result.content).toEqual([{ type: 'text', text: JSON.stringify(structured) }])
   })
 
   it('lists, reads and queries subtitle files with structured results', async () => {
@@ -1212,11 +1253,7 @@ describe('MCP tools/call', () => {
       arguments: [1, 2],
     })
     expect(badArgs.status).toBe(200)
-    const badArgsResult = getRpcResult(badArgs)
-    expect(badArgsResult.isError).toBe(true)
-    const badArgsError = parseToolError(badArgsResult)
-    expect(badArgsError.code).toBe('INVALID_ARGUMENT')
-    expect(badArgsError.details.field).toBe('arguments')
+    expect(getRpcError(badArgs).code).toBe(-32602)
   })
 
   it('negotiates response locale from tool lang, Accept-Language and --lang', async () => {
@@ -1454,6 +1491,12 @@ describe('MCP tools/call', () => {
 
 describe('feature flags and read-only mode', () => {
   it('omits disabled tools from tools/list and rejects direct calls', async () => {
+    expect(
+      getRpcResult(await rpcRequest(noRender, 'server/discover', {})).instructions,
+    ).not.toContain('render_preview')
+    expect(
+      getRpcResult(await rpcRequest(noScript, 'server/discover', {})).instructions,
+    ).not.toContain('run_script')
     const noRenderTools = (
       getRpcResult(await rpcRequest(noRender, 'tools/list', {})).tools as Array<{ name: string }>
     ).map((tool) => tool.name)

@@ -5,12 +5,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { SERVER_NAME, SERVER_VERSION } from '../config.ts'
 import { AppError, serializeError } from '../core/errors.ts'
 import { negotiateLocale } from '../i18n/locales.ts'
+import { helpMarkdown } from '../services/help.ts'
 import type { AppServices } from './app.ts'
-import { handleMcpPost } from './mcp.ts'
+import { assignErrorHelpTopic } from './dispatch.ts'
+import { handleMcpPost, type ProtocolResponse } from './mcp.ts'
 
 const MAX_BODY_BYTES = 128 * 1024 * 1024
 
-function writeJson(
+export function writeJson(
   res: ServerResponse,
   status: number,
   payload: unknown,
@@ -70,19 +72,22 @@ function readBody(
   })
 }
 
-function checkAuth(req: IncomingMessage, services: AppServices, res: ServerResponse): boolean {
-  const token = services.config.token
+export function matchesToken(token: string | undefined, value: unknown): boolean {
+  if (!token) return true
+  if (typeof value !== 'string') return false
+  const provided = Buffer.from(value)
+  const expected = Buffer.from(token)
+  return provided.length === expected.length && timingSafeEqual(provided, expected)
+}
+
+function checkAuth(req: IncomingMessage, token: string | undefined, res: ServerResponse): boolean {
   if (!token) return true
   const header = req.headers.authorization
   const value = Array.isArray(header) ? header[0] : header
   let ok = false
   if (value && /^Bearer\s+/i.test(value)) {
     const provided = value.replace(/^Bearer\s+/i, '').trim()
-    const providedBuffer = Buffer.from(provided, 'utf8')
-    const expectedBuffer = Buffer.from(token, 'utf8')
-    ok =
-      providedBuffer.length === expectedBuffer.length &&
-      timingSafeEqual(providedBuffer, expectedBuffer)
+    ok = matchesToken(token, provided)
   }
   if (ok) return true
   writeJson(
@@ -108,7 +113,7 @@ async function handleHelp(
     methodNotAllowed(res, 'GET')
     return
   }
-  if (!checkAuth(req, services, res)) return
+  if (!checkAuth(req, services.config.token, res)) return
   const langQuery = url.searchParams.get('lang')
   const acceptLanguage = req.headers['accept-language']
   const acceptLanguageValue = Array.isArray(acceptLanguage) ? acceptLanguage[0] : acceptLanguage
@@ -123,7 +128,7 @@ async function handleHelp(
     const accept = req.headers.accept
     const acceptValue = Array.isArray(accept) ? accept.join(',') : (accept ?? '')
     if (acceptValue.toLowerCase().includes('text/markdown')) {
-      writeText(res, 200, 'text/markdown; charset=utf-8', result.content, {
+      writeText(res, 200, 'text/markdown; charset=utf-8', helpMarkdown(result), {
         'Content-Language': locale,
       })
     } else {
@@ -131,6 +136,7 @@ async function handleHelp(
     }
   } catch (error) {
     if (error instanceof AppError) {
+      assignErrorHelpTopic('help', error)
       const serialized = serializeError(error, locale, langQuery ?? undefined)
       const status = error.code === 'TOPIC_NOT_FOUND' ? 404 : 400
       writeJson(res, status, serialized, { 'Content-Language': locale })
@@ -180,23 +186,26 @@ async function handleRenderArtifact(
   res.end(artifact.bytes)
 }
 
-async function handleMcp(
+export async function handleMcp(
   req: IncomingMessage,
   res: ServerResponse,
-  services: AppServices,
+  token: string | undefined,
+  dispatch: (body: string) => Promise<ProtocolResponse>,
 ): Promise<void> {
   if (req.method !== 'POST') {
     methodNotAllowed(res, 'POST')
     return
   }
-  if (!checkAuth(req, services, res)) return
-  const body = await readBody(req)
-  if (!body.ok) {
-    writeJson(res, 413, { error: { code: -32600, message: 'Payload Too Large' } })
-    return
-  }
+  if (!checkAuth(req, token, res)) return
   try {
-    const response = await handleMcpPost(req.headers, body.text, services)
+    const body = await readBody(req)
+    if (!body.ok) {
+      writeJson(res, 413, { error: { code: -32600, message: 'Payload Too Large' } })
+      return
+    }
+    if (res.destroyed) return
+    const response = await dispatch(body.text)
+    if (res.destroyed) return
     res.writeHead(response.status, {
       ...(response.body !== null ? { 'Content-Type': 'application/json; charset=utf-8' } : {}),
       ...(response.body !== null
@@ -228,7 +237,9 @@ async function handleRequest(
 ): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost')
   if (url.pathname === '/mcp') {
-    await handleMcp(req, res, services)
+    await handleMcp(req, res, services.config.token, (body) =>
+      handleMcpPost(req.headers, body, services),
+    )
     return
   }
   if (url.pathname === '/help') {

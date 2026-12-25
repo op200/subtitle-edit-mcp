@@ -61,31 +61,26 @@ export const zhHantTW: Record<MessageKey, string> = {
   'tool.run_script.title': '執行腳本',
 
   // 工具描述
-  'tool.help.desc':
-    '查詢內建說明，了解工具、參數、CLI 選項、查詢語法、渲染與沙箱用法。任何地方不清楚時請優先呼叫本工具。',
-  'tool.list_subtitles.desc':
-    '列出根目錄下的 ASS 與 SRT 字幕檔案。如果不清楚參數，請呼叫 help，topic 為 "tool:list_subtitles"。',
-  'tool.read_subtitle.desc':
-    '讀取並解析完整的 ASS 或 SRT 字幕文件及其 revision。如果不清楚回傳結構，請呼叫 help，topic 為 "tool:read_subtitle"。',
-  'tool.query_events.desc':
-    '使用結構化 JSON AST 查詢字幕事件，支援關鍵字、欄位篩選、時間範圍與邏輯運算子。如果不清楚欄位或運算子，請呼叫 help，topic 為 "query"。',
-  'tool.render_preview.desc':
-    '依時間戳渲染 ASS 或 SRT 字幕預覽截圖，可疊加純色、圖片或影片背景，支援 full、background、subtitles 三種模式。如果不清楚參數或圖片傳遞方式，請呼叫 help，topic 為 "render"。',
+  'tool.help.desc': '以 tool:<name> 查工具用法，也可查詢語法與命令列選項。',
+  'tool.list_subtitles.desc': '列出根目錄下的 ASS 和 SRT 字幕檔。',
+  'tool.read_subtitle.desc': '讀取完整字幕文件及其版本 source.revision。',
+  'tool.query_events.desc': '依文字、時間或其他欄位篩選並排序字幕事件。',
+  'tool.render_preview.desc': '算繪指定時間的畫面，可使用純色、圖片或影片作為背景。',
   'tool.write_subtitle.desc':
-    '使用 expectedRevision 並行控制與最小行改寫，將完整字幕文件寫回磁碟。如果不清楚欄位或寫入語意，請呼叫 help，topic 為 "tool:write_subtitle"。',
-  'tool.run_script.desc':
-    '在隔離沙箱中執行單一 JavaScript 函式，透過受控 ctx API 自訂查詢、處理與寫入。如果不清楚沙箱 API 或限制，請呼叫 help，topic 為 "script"。',
+    '寫入完整文件。更新時必須提供 expectedRevision，省略的事件和樣式會被刪除。',
+  'tool.run_script.desc': '在沙箱中執行一個可呼叫 ctx API 的 JavaScript 函式。',
 
   // 參數
-  'param.lang': '本次呼叫的 BCP 47 語言標籤；建議傳入使用者對話語言，例如 zh-Hant-TW。',
+  'param.lang': '對話語言的 BCP 47 標籤，例如 zh-Hant-TW。',
   'param.path': '根目錄內的字幕路徑（POSIX 風格）。',
   'param.directory': '根目錄內的目錄路徑（POSIX 風格）。',
   'param.recursive': '是否遞迴走訪子目錄。',
   'param.limit': '回傳結果的最大數量。',
   'param.offset': '回傳的第一列偏移量。',
   'param.includeTotal': '是否回傳符合列的總數。',
-  'param.topic': '說明主題；預設為 overview。',
-  'param.section': '要回傳的說明內容片段；預設為 all。',
+  'param.topic': '可填 tools、tool:<name>、query 或 option:--<name>，用 overview 查看完整索引。',
+  'param.section':
+    '用 input 或 output 查看完整 JSON Schema，用 examples 查看呼叫範例，all 查看全文。',
   'param.select': '要投影的欄位（至少一項）；path 永遠包含。',
   'param.where': '查詢條件 JSON AST；省略時符合所有事件。',
   'param.orderBy': '排序方式，最多 3 項；預設追加 path asc、sourceLine asc。',
@@ -112,15 +107,16 @@ export const zhHantTW: Record<MessageKey, string> = {
   'option.--host.desc': '監聽位址；預設 127.0.0.1；非迴路位址必須搭配 --token。',
   'option.--port.desc': '監聽埠號；預設 7801。',
   'option.--read-only.desc': '只允許讀取、列出、查詢與渲染操作，拒絕寫入。',
-  'option.--token.desc': '要求每個 HTTP 請求攜帶 Authorization: Bearer <token>。',
+  'option.--token.desc':
+    '存取 /mcp 和 serve 模式下的 /help 時須帶上 Authorization: Bearer <token>。',
   'option.--backup.desc': '覆寫既有檔案前在檔案旁產生一份 .bak 備份。',
   'option.--lang.desc': '預設回應語言；預設 en。',
   'option.--max-events.desc': '單一字幕檔案允許的最大事件數；預設 20000。',
   'option.--max-file-size.desc': '單一字幕檔案的最大位元組數；預設 67108864。',
-  'option.--no-script.desc': '停用 run_script，並從 tools/list 中移除。',
+  'option.--no-script.desc': '停用指令碼並隱藏對應工具。',
   'option.--script-timeout-ms.desc': '單次腳本執行的牆鐘逾時（毫秒）；預設 2000，最大 10000。',
   'option.--script-memory-mb.desc': '單次腳本的記憶體上限（MiB）；預設 32，最大 256。',
-  'option.--no-render.desc': '停用 render_preview，並從 tools/list 中移除。',
+  'option.--no-render.desc': '停用預覽算繪並隱藏對應工具。',
   'option.--render-max-width.desc': '預覽最大寬度（像素）；預設 1920，最大 4096。',
   'option.--render-max-height.desc': '預覽最大高度（像素）；預設 1080，最大 4096。',
   'option.--render-inline-max-bytes.desc': '內嵌回傳圖片的原始位元組上限；預設 2000000。',
@@ -134,7 +130,7 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.topic.overview.title': '概覽',
   'help.topic.overview.summary': '服務概覽、工具、CLI 選項與說明索引。',
   'help.topic.workflow.title': '工作流程',
-  'help.topic.workflow.summary': '常見的讀取、查詢、渲染、寫入與腳本流程。',
+  'help.topic.workflow.summary': '目前可用字幕工具的操作步驟。',
   'help.topic.tools.title': '工具',
   'help.topic.tools.summary': '所有 MCP 工具及描述列表。',
   'help.topic.options.title': '選項',
@@ -156,16 +152,16 @@ export const zhHantTW: Record<MessageKey, string> = {
 
   // 說明本文片段
   'help.hint':
-    '如果對任何工具、參數、欄位、查詢運算子、渲染選項、沙箱 API 或錯誤不清楚，請先呼叫 help 工具。CLI：subtitle-edit-mcp help；HTTP：GET /help。',
-  'help.overview.intro':
-    'subtitle-edit-mcp 透過無狀態 HTTP MCP（協定 2026-07-28）讀取、查詢、渲染並寫入本機 ASS 與 SRT 字幕檔案。',
+    '用 help({"topic":"tools"}) 列出工具。將 topic 設為 tool:<name> 查單一工具，options 查命令列選項，overview 查完整索引。加上 section="examples" 只看範例。',
+  'help.overview.intro': '透過無狀態 HTTP MCP {version} 存取本機 ASS 和 SRT 字幕。',
   'help.overview.commandsHeading': '命令',
   'help.overview.toolsHeading': '工具',
-  'help.overview.optionsHeading': 'CLI 選項',
   'help.overview.topicsHeading': '說明主題',
   'help.overview.endpointHeading': '端點',
   'help.workflow.steps':
-    '1. 有任何不清楚的地方：先呼叫 help。\n2. 用 list_subtitles 探索根目錄下的 .ass 與 .srt 檔案。\n3. 用 read_subtitle 取得完整文件及其 source.revision。\n4. 選用：用 query_events 做定向查詢，或用 run_script 做自訂處理。\n5. 選用：用 render_preview 依時間戳截圖（背景可以是純色、圖片或影片）。\n6. 修改文件（全量文件語意；省略的事件與樣式會被刪除）。\n7. 攜帶 expectedRevision 呼叫 write_subtitle；遇到 REVISION_CONFLICT 時重新讀取並重試。',
+    '用 list_subtitles 尋找檔案，用 query_events 篩選事件，或用 read_subtitle 讀取完整文件。',
+  'help.workflow.write':
+    '用 write_subtitle 提交完整文件，將 expectedRevision 設為 source.revision。省略的事件和樣式會被刪除。遇到 REVISION_CONFLICT 請重新讀取。',
   'help.query.intro':
     'query_events 只接受 JSON AST；SQL 文字與動態求值會被拒絕。根節點可以是述詞，也可以是使用 op 為 "and"、"or" 或 "not" 的邏輯節點。',
   'help.query.fieldsHeading': '欄位',
@@ -175,7 +171,6 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.query.limitsHeading': '限制',
   'help.query.limits':
     'and/or 最多 32 項；巢狀深度最大 8；節點總數最大 64；in/notIn 最多 100 項；字串值最長 512 字元；orderBy 最多 3 項；limit 範圍 1-500（預設 50）。違反大小限制回傳 QUERY_TOO_COMPLEX。掃描上限為 1000 個檔案與 20000 個事件；僅在達到掃描上限時 truncated 為 true。',
-  'help.query.exampleHeading': '範例',
   'help.render.modesHeading': '截圖模式',
   'help.render.modes':
     'full（預設）：背景或影片影格加字幕。background：僅背景，不解析字幕。subtitles：僅字幕、透明畫布，不允許背景，只支援 png 或 webp。',
@@ -191,11 +186,10 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.script.intro':
     'run_script 在新的隔離子程序中求值單一函式運算式 (ctx, args) => result，無法存取檔案系統、網路、程序、模組或計時器；腳本也不可使用 eval、Function 與 WebAssembly。',
   'help.script.ctxHeading': 'ctx API',
-  'help.script.ctx':
-    '所有 ctx 方法均為非同步，輸入輸出 schema 與工具一致：help、listSubtitles、readSubtitle、queryEvents、renderPreview（強制 file 傳遞方式）、writeSubtitle。不提供 ctx.runScript。每次呼叫都會重新驗證參數、路徑、revision 與唯讀規則；結果透過 JSON 深拷貝傳遞。',
+  'help.script.ctx': 'ctx 非同步方法沿用工具的輸入輸出結構和存取限制。可用方法有 {methods}。',
   'help.script.limitsHeading': '限制與錯誤',
   'help.script.limits':
-    '預設值：逾時 2000ms（最大 10000）、記憶體 32 MiB（最大 256）、程式碼 64 KiB、輸入與輸出各 1 MiB、主機呼叫 100 次（最大 500）。請求中的 limits 只能收緊伺服器限制。未捕捉的業務錯誤保留原 code；其他失敗回傳 SCRIPT_ERROR。',
+    '上限為 {timeoutMs} 毫秒、{memoryMb} MiB 記憶體、64 KiB 程式碼，args 和輸出各 1 MiB。主機呼叫預設 100 次，最多 500 次。未捕捉的工具錯誤保留原錯誤碼，其他失敗傳回 SCRIPT_ERROR。',
   'help.encoding.body':
     '任何沒有 BOM 的檔案都會產生 ENCODING_NO_BOM 警告並按 UTF-8 解碼；解碼失敗回傳 UNSUPPORTED_ENCODING，且 details.warnings 仍包含 ENCODING_NO_BOM。帶 BOM 的檔案依 BOM 使用 UTF-8、UTF-16LE 或 UTF-16BE。覆寫既有檔案時保持原編碼、BOM 狀態與換行符；create: true 新建的檔案固定為 UTF-8 with BOM 與 LF。',
   'help.errors.intro':
@@ -218,12 +212,11 @@ export const zhHantTW: Record<MessageKey, string> = {
     '文件包含 scriptInfo 原始行、23 個欄位的 styles、10 個欄位的 events、唯讀的 attachments 與 unknownSections，以及 warnings。SRT 文件的 formats 為 null，scriptInfo、styles、attachments 與 unknownSections 恆為空，事件固定為 dialogue 且 layer 為 0、style/name/effect 為空、邊距為 0、多行文字以換行符連接。source.revision 是原始檔案位元組的 sha256。寫入採用全量文件語意並攜帶 expectedRevision：ASS 未變化的行保留原始位元組，變化的行依原 Format 順序重新序列化，新增實體追加到對應段落，附件、未知段與被略過的行永不修改；SRT 未變化的 cue 保留原始時間軸行與文字行，序號始終按最終順序從 1 連續重排。',
   'help.options.intro':
     '用法：subtitle-edit-mcp [serve] --root <dir> [options]；subtitle-edit-mcp help [topic] [--lang <locale>] [--format text|json]；subtitle-edit-mcp --help；subtitle-edit-mcp --version。',
-  'help.tools.intro': '使用 help(topic: "tool:<name>") 查看完整的參數、回傳、錯誤與範例文件。',
+  'help.tools.intro':
+    '將 topic 設為 "tool:<name>"，用 section="examples"、"input" 或 "output" 查看範例、輸入或輸出。',
 
   // 指令與摘要
-  instructions:
-    '本服務讀寫本機 ASS 與 SRT 字幕檔案，並可依時間戳渲染預覽截圖。如果對任何工具、參數、欄位、查詢語法、渲染選項、沙箱 API 或錯誤處理不清楚，請先呼叫 help 工具；CLI：subtitle-edit-mcp help；HTTP：GET /help。語言：預設回應語言為 en。請推斷使用者對話語言，並在每次工具呼叫中把它對應的 BCP 47 標籤作為 lang 參數傳入（例如繁體中文傳 zh-Hant-TW），以便說明、摘要、警告與錯誤和對話語言一致。編輯流程：list_subtitles -> read_subtitle 取得 revision -> 修改文件 -> 攜帶 expectedRevision 呼叫 write_subtitle。寫入採用全量文件語意：省略的事件與樣式會被刪除。預覽流程：render_preview，傳 path、timestampMs、viewport，以及可選的圖片或影片背景。',
-  'summary.help': '{topic} 的說明（{lang}）',
+  instructions: '用 help 的 topic="tool:<name>" 或 "query" 查用法。lang 請填對話語言。',
   'summary.list': '找到 {count} 個字幕檔案',
   'summary.read': '已讀取 {path}：{events} 個事件，revision {revision}',
   'summary.query': '從 {files} 個檔案回傳 {returned} 列',
@@ -241,6 +234,8 @@ export const zhHantTW: Record<MessageKey, string> = {
   'cli.nonLoopbackRequiresToken': '非迴路監聽位址必須提供 --token',
   'cli.invalidOption': '{option} 的值無效',
   'cli.serverStarted': 'subtitle-edit-mcp 正在監聽 {url}',
+  'cli.relayPairing':
+    '請複製終端機中以 aegisub-mcp 開頭的整行內容，貼到 Aegisub Web 的 MCP 側邊欄。',
   'cli.usage': '用法',
   'cli.commands': '命令',
   'cli.helpTopicMissing': '未知說明主題：{topic}',
@@ -266,9 +261,7 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.heading.priority': '語言優先順序',
   'help.heading.matching': '匹配規則',
   'help.heading.scope': '本地化範圍',
-  'help.table.parameter': '參數',
   'help.table.type': '類型',
-  'help.table.required': '必填',
   'help.table.description': '說明',
   'help.table.option': '選項',
   'help.table.code': '代碼',
@@ -276,10 +269,8 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.table.default': '預設值',
   'help.table.field': '欄位',
   'help.table.topic': '主題',
-  'help.value.yes': '是',
-  'help.value.no': '否',
   'help.value.none': '本節沒有更多內容。',
-  'help.tool.invocation': '呼叫方式：tools/call {name}，參數如下。',
+  'help.tool.schema': '? 表示選填欄位。用 section="input" 或 "output" 查看完整 JSON Schema。',
 
   // 查詢欄位描述
   'help.field.path': '相對根目錄的檔案路徑。',
@@ -304,6 +295,4 @@ export const zhHantTW: Record<MessageKey, string> = {
   'help.field.string': '字串',
   'help.query.exampleNote':
     '時間區間重疊：startMs < rangeEnd AND endMs > rangeStart；完全包含：startMs >= rangeStart AND endMs <= rangeEnd。',
-  'help.render.exampleHeading': '範例',
-  'help.script.exampleHeading': '範例',
 }
